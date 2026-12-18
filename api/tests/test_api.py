@@ -201,6 +201,15 @@ def test_walk_limit_setting(client, people):
     assert client.put("/api/settings/walk_limit_min", headers=as_(people["a"]), json={"value": "lots"}).status_code == 422
 
 
+def test_property_types_setting(client, people):
+    assert client.get("/api/settings").json()["property_types"] == []   # any kind
+    r = client.put("/api/settings/property_types", headers=as_(people["a"]), json={"value": ["apartment", "unit"]})
+    assert r.status_code == 200 and r.json()["property_types"] == ["apartment", "unit"]
+    for bad in (["castle"], ["unit", "unit"], "unit"):
+        assert client.put("/api/settings/property_types", headers=as_(people["a"]), json={"value": bad}).status_code == 422
+    client.put("/api/settings/property_types", headers=as_(people["a"]), json={"value": []})
+
+
 def test_parse_endpoint(client):
     assert client.get("/api/address/parse", params={"text": "3/12 Smith St, Box Hill VIC 3128"}).json()["unit"] == "3"
     assert client.get("/api/address/parse", params={"text": "???"}).status_code == 422

@@ -5,7 +5,7 @@ import { ExternalLink, LocateFixed, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { AddSuburb, BlockFacts, PrefsEditor, samePrefs, suburbName, type Block, type BlockPrefs, type BlockSuburb } from "../blocks";
-import { BLOCK_COLOURS, blockKey, fitOf, type BlockColour, type BlockProps } from "./blocks";
+import { BLOCK_COLOURS, blockKey, fitOf, lotMatches, type BlockColour, type BlockProps } from "./blocks";
 
 export type BlockView = "off" | "blocks" | "areas";
 export type Street = { street: string; suburb: string; total: number; fit: number };
@@ -19,11 +19,11 @@ export function BlocksPanel({ view, setView, colour, setColour, prefs, household
   hexSize: number; setHexSize: (n: number) => void; houseSuburbs: string[];
 }) {
   const trying = household && !samePrefs(prefs, household);
-  // Per suburb: how many blocks there are (houses and townhouses, or units too if they count) and how many fit.
+  // Per suburb: how many blocks of the chosen lot type there are (every lot unless one is picked) and how many fit.
   const tally = new Map<string, { total: number; fit: number }>();
   for (const f of features) {
     const p = f.properties as BlockProps;
-    if (p.u && !prefs.include_units) continue;
+    if (!lotMatches(p, prefs)) continue;
     const t = tally.get(p.sub!) ?? { total: 0, fit: 0 };
     t.total += 1;
     if (fitOf(p, prefs) === 1) t.fit += 1;

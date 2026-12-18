@@ -62,7 +62,7 @@ def test_a_suburb_is_analysed_and_read_with_the_preferences(client, people, monk
     assert house["profile"][0] == 0 and house["profile"][-1] > 3.4
     assert blocks.facing(house["rear_bearing"]) == "north" and house["zone_code"] == "GRZ1"
 
-    # Preferences: a 10% slope is too steep for 8%; at 12% it fits; the unit lot never does.
+    # Preferences: a 10% slope is too steep for 8%; at 12% it fits; the unit lot (250 m²) is too small.
     client.put("/api/blocks/prefs", headers=a, json={"min_m2": 600, "max_m2": 1000, "max_incline": 8,
                                                      "directions": ["level", "up", "down", "across"]})
     one = client.get("/api/blocks/1001").json()
@@ -71,10 +71,19 @@ def test_a_suburb_is_analysed_and_read_with_the_preferences(client, people, monk
     assert client.get("/api/blocks/1001").json()["fits"] is True
     assert client.get("/api/blocks/1002").json()["fits"] is False
 
+    # The lot type is optional: any lot by default, or only houses' own lots, or only units' strata lots.
+    assert client.get("/api/blocks/prefs").json()["lot_type"] == "any"
+    client.put("/api/blocks/prefs", headers=a, json={"min_m2": 600, "max_m2": 1000, "max_incline": 12, "directions": ["up"],
+                                                     "lot_type": "unit"})
+    assert client.get("/api/blocks/1001").json()["fits"] is False
+    client.put("/api/blocks/prefs", headers=a, json={"min_m2": 600, "max_m2": 1000, "max_incline": 12, "directions": ["up"],
+                                                     "lot_type": "house"})
+    assert client.get("/api/blocks/1001").json()["fits"] is True
+
     fc = client.get("/api/blocks/geojson?suburb=Testvale").json()
     assert {f["properties"]["pfi"] for f in fc["features"]} == {"1001", "1002"}
     areas = client.post("/api/blocks/areas", json={"min_m2": 600, "max_m2": 1000, "max_incline": 12, "directions": ["up"],
-                                                   "include_units": True, "size": 400}).json()
+                                                   "lot_type": "any", "size": 400}).json()
     assert sum(h["properties"]["fit"] for h in areas["hexes"]["features"]) <= 1
 
     # A tracked house on the block gets its block, in the grid and on its page.
@@ -100,3 +109,12 @@ def test_an_unknown_suburb_is_reported(client, people, monkeypatch):
     [s] = [x for x in client.get("/api/blocks/suburbs").json() if x["suburb"] == "NOWHERE"]
     assert s["status"] == "error" and "no suburb called Nowhere" in s["error"]
     client.delete("/api/blocks/suburbs/Nowhere", headers=as_(people["a"]))
+
+
+def test_lot_type_is_an_optional_filter():
+    assert blocks.lot_type_matches(True, "any") and blocks.lot_type_matches(False, "any") and blocks.lot_type_matches(True, None)
+    assert blocks.lot_type_matches(False, "house") and not blocks.lot_type_matches(True, "house")
+    assert blocks.lot_type_matches(True, "unit") and not blocks.lot_type_matches(False, "unit")
+    p = {**blocks.DEFAULT_PREFS, "min_m2": 0, "max_m2": 1000}
+    unit = {"is_unit": True, "area_m2": 250, "incline_pct": 1, "direction": "level"}
+    assert blocks.fits(unit, p) is True and blocks.fits(unit, {**p, "lot_type": "house"}) is False

@@ -251,3 +251,18 @@ def test_updates_feed(client, people):
     s = next(e for e in feed if e["kind"] == "sale")
     assert s["data"]["outcome"] == "sold" and s["data"]["price"] == 910_000
     assert client.get("/api/updates?days=0").status_code == 422
+
+
+def test_unit_and_apartment_details(client, people):
+    a = people["a"]
+    pid = new_house(client, a, 120, property_type="apartment", building_m2=90)
+    r = row_for(client, a, pid)
+    assert r["property_type"] == "apartment" and r["guide_per_building_m2"] == 11_000 and r["guide_per_m2"] is None
+    assert cell(client, a, pid, "floor_level", "4").json()["floor_level"] == 4
+    assert cell(client, a, pid, "has_lift", "Yes").json()["has_lift"] is True
+    assert cell(client, a, pid, "balcony_m2", 12).json()["balcony_m2"] == 12
+    assert cell(client, a, pid, "floor_level", 500, check=False).status_code == 422
+    assert cell(client, a, pid, "has_lift", "perhaps", check=False).status_code == 422
+    assert client.patch(f"/api/properties/{pid}", headers=as_(a), json={"has_lift": False, "floor_level": 0}).status_code == 200
+    d = client.get(f"/api/properties/{pid}").json()
+    assert (d["floor_level"], d["has_lift"], d["balcony_m2"]) == (0, False, 12)

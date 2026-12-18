@@ -42,6 +42,9 @@ export function catalogue(persons: Person[], places: OverviewPlace[]): Column[] 
     { key: "land_m2", label: "Land m²", group: "House", kind: "int", editable: true, byDefault: true, width: 80 },
     { key: "building_m2", label: "Building m²", group: "House", kind: "int", editable: true, width: 90 },
     { key: "plan_lot", label: "Lot\\plan", group: "House", kind: "text", width: 110 },
+    { key: "floor_level", label: "Level", group: "House", kind: "int", editable: true, width: 60 },
+    { key: "has_lift", label: "Lift", group: "House", kind: "enum", editable: true, width: 60, options: { true: "Yes", false: "No" } },
+    { key: "balcony_m2", label: "Balcony m²", group: "House", kind: "int", editable: true, width: 85 },
     { key: "owners_corp_fees_aud_pa", label: "OC fee/yr", group: "House", kind: "money", editable: true, width: 90 },
     { key: "council_rates_aud_pa", label: "Rates/yr", group: "House", kind: "money", editable: true, width: 90 },
     { key: "notes", label: "Notes", group: "House", kind: "text", editable: true, width: 200 },
@@ -89,6 +92,7 @@ export function catalogue(persons: Person[], places: OverviewPlace[]): Column[] 
     { key: "walk_away", label: "Our max", group: "Price", kind: "money", editable: true, history: true, byDefault: true, width: 90 },
     { key: "sold_vs_guide_pct", label: "Sold vs guide", group: "Price", kind: "pct", width: 95 },
     { key: "guide_per_m2", label: "Guide/m² land", group: "Price", kind: "money", width: 100 },
+    { key: "guide_per_building_m2", label: "Guide/m² inside", group: "Price", kind: "money", width: 105 },
   ];
   for (const p of persons.filter((x) => x.active)) {
     cols.push(

@@ -127,6 +127,10 @@ class PropertyIn(BaseModel):
     car_spaces: Count | None = None
     land_m2: Annotated[int, Field(gt=0)] | None = None
     building_m2: Annotated[int, Field(gt=0)] | None = None
+    floor_level: Annotated[int, Field(ge=-5, le=150)] | None = None  # units and apartments; 0 is the ground floor
+    has_lift: bool | None = None
+    balcony_m2: Annotated[int, Field(gt=0)] | None = None
+    owners_corp_fees_aud_pa: Annotated[int, Field(ge=0)] | None = None
     notes: str | None = None
     campaign: QuickCampaignIn | None = None
     gnaf_pid: str | None = None  # chosen from address autocomplete
@@ -142,6 +146,9 @@ class PropertyPatch(BaseModel):
     car_spaces: Count | None = None
     land_m2: Annotated[int, Field(gt=0)] | None = None
     building_m2: Annotated[int, Field(gt=0)] | None = None
+    floor_level: Annotated[int, Field(ge=-5, le=150)] | None = None  # units and apartments; 0 is the ground floor
+    has_lift: bool | None = None
+    balcony_m2: Annotated[int, Field(gt=0)] | None = None
     owners_corp_fees_aud_pa: Annotated[int, Field(ge=0)] | None = None
     council_rates_aud_pa: Annotated[int, Field(ge=0)] | None = None
     notes: str | None = None

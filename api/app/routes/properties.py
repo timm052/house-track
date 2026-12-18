@@ -25,7 +25,7 @@ ADDRESS_FIELDS = ("unit", "street_number", "street", "suburb", "postcode", "plan
 PROPERTY_COLUMNS = """
     p.id, p.unit, p.street_number, p.street, p.suburb, p.postcode, p.plan_number, p.lot_number,
     p.gnaf_pid, p.property_type, p.build_status, p.beds, p.baths, p.car_spaces, p.land_m2,
-    p.building_m2, p.owners_corp_fees_aud_pa, p.council_rates_aud_pa, p.notes,
+    p.building_m2, p.floor_level, p.has_lift, p.balcony_m2, p.owners_corp_fees_aud_pa, p.council_rates_aud_pa, p.notes,
     ST_Y(p.location) AS lat, ST_X(p.location) AS lon, p.manual_location IS NOT NULL AS manual_pin,
     p.geocode_source, p.geocode_confidence, coalesce(p.geocode_detail->>'status', 'pending') AS geocode_status,
     p.created_at, p.updated_at
@@ -114,11 +114,12 @@ def create_property(body: PropertyIn, person: Person) -> dict:
         property_id = conn.execute(
             """INSERT INTO property (address_key, unit, street_number, street, suburb, postcode,
                    plan_number, lot_number, property_type, build_status, beds, baths, car_spaces,
-                   land_m2, building_m2, notes)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
+                   land_m2, building_m2, floor_level, has_lift, balcony_m2, owners_corp_fees_aud_pa, notes)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
             (address_key(a), a.unit, a.street_number, a.street, a.suburb, a.postcode, a.plan_number,
              a.lot_number, body.property_type, body.build_status, body.beds, body.baths, body.car_spaces,
-             body.land_m2, body.building_m2, body.notes),
+             body.land_m2, body.building_m2, body.floor_level, body.has_lift, body.balcony_m2,
+             body.owners_corp_fees_aud_pa, body.notes),
         ).fetchone()["id"]
         conn.execute("INSERT INTO status_event (property_id, status) VALUES (%s, 'watching')", (property_id,))
         if hit is not None:
@@ -216,8 +217,8 @@ def get_property(property_id: UUID) -> dict:
 
 
 EXPECTABLE = {"unit", "street_number", "street", "suburb", "postcode", "plan_number", "lot_number", "property_type",
-              "build_status", "beds", "baths", "car_spaces", "land_m2", "building_m2", "owners_corp_fees_aud_pa",
-              "council_rates_aud_pa", "notes"}
+              "build_status", "beds", "baths", "car_spaces", "land_m2", "building_m2", "floor_level", "has_lift",
+              "balcony_m2", "owners_corp_fees_aud_pa", "council_rates_aud_pa", "notes"}
 
 
 def check_expected(conn: psycopg.Connection, property_id: UUID, expected: dict) -> None:

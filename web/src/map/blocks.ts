@@ -50,9 +50,18 @@ export function blockKey(colour: BlockColour, prefs: BlockPrefs): [string, strin
   }
 }
 
+/** Whether a block is the kind of lot the preferences ask for (any, a house's own lot, or a unit's strata lot). */
+export const lotMatches = (b: BlockProps, p: BlockPrefs) => p.lot_type === "any" || !!b.u === (p.lot_type === "unit");
+
+/** A map expression that's true for blocks of the other lot type, or null when every lot counts. */
+function otherLot(p: BlockPrefs): ExpressionSpecification | null {
+  if (p.lot_type === "any") return null;
+  return [p.lot_type === "unit" ? "!=" : "==", ["coalesce", ["get", "u"], 0], 1] as ExpressionSpecification;
+}
+
 /** Whether a block fits: 1 yes, 0 no, -1 the right size but its slope isn't known. As the server's blocks.fits(). */
 export function fitOf(b: BlockProps, p: BlockPrefs): 1 | 0 | -1 {
-  if (b.u && !p.include_units) return 0;
+  if (!lotMatches(b, p)) return 0;
   if (b.a == null || b.a < p.min_m2 || b.a > p.max_m2) return 0;
   if (b.i == null) return -1;
   return b.i <= p.max_incline && p.directions.includes(b.d as never) ? 1 : 0;
@@ -77,16 +86,24 @@ export function prepare(fc: GeoJSON.FeatureCollection, suburb: string, prefs: Bl
  *  you don't want), -1 the right size but its slope isn't known, 0 doesn't fit. */
 function fitExpression(p: BlockPrefs): ExpressionSpecification {
   const small = ["<", ["coalesce", ["get", "a"], 0], p.min_m2];
+  const other = otherLot(p);
   return ["case",
-    ...(p.include_units ? [] : [["==", ["coalesce", ["get", "u"], 0], 1], 0]),
+    ...(other ? [other, 0] : []),
     [">", ["coalesce", ["get", "a"], 0], p.max_m2], 0,
     ["!", ["has", "i"]], ["case", small, 0, -1],
     ["all", ["<=", ["get", "i"], p.max_incline], ["in", ["coalesce", ["get", "d"], ""], ["literal", p.directions]]], ["case", small, 2, 1],
     ["case", small, 0, 3]] as unknown as ExpressionSpecification;
 }
 
-/** Each colouring's fill colour and how strongly it's filled (the blocks that matter stand out; the rest stay faint). */
+/** Each colouring's fill colour and how strongly it's filled (the blocks that matter stand out; the rest stay faint).
+ *  Lots of the other type, when the preferences pick one, stay faint whatever the colouring. */
 function paintFor(colour: BlockColour, p: BlockPrefs, photo: boolean): { color: ExpressionSpecification | string; opacity: ExpressionSpecification | number } {
+  const paint = basePaint(colour, p, photo), other = otherLot(p);
+  if (!other || colour === "fit") return paint;
+  return { ...paint, opacity: ["case", other, photo ? 0.12 : 0.06, paint.opacity] as ExpressionSpecification };
+}
+
+function basePaint(colour: BlockColour, p: BlockPrefs, photo: boolean): { color: ExpressionSpecification | string; opacity: ExpressionSpecification | number } {
   const strong = photo ? 0.6 : 0.5, faint = photo ? 0.12 : 0.06;
   switch (colour) {
     case "fit": {
@@ -96,7 +113,7 @@ function paintFor(colour: BlockColour, p: BlockPrefs, photo: boolean): { color: 
     }
     case "size": return {
       color: ["step", ["coalesce", ["get", "a"], 0], C.size[0], ...SIZE_STEPS.flatMap((s, i) => [s, C.size[i + 1]])] as ExpressionSpecification,
-      opacity: ["case", ["==", ["coalesce", ["get", "u"], 0], 1], faint, strong] as ExpressionSpecification };
+      opacity: strong };
     case "slope": return {
       color: ["case", ["!", ["has", "i"]], C.miss, ["step", ["get", "i"], C.slope.flat, 3, C.slope.gentle, 8, C.slope.moderate, 15, C.slope.steep]] as ExpressionSpecification,
       opacity: ["case", ["!", ["has", "i"]], faint, strong] as ExpressionSpecification };
@@ -108,7 +125,7 @@ function paintFor(colour: BlockColour, p: BlockPrefs, photo: boolean): { color: 
       opacity: ["step", ["coalesce", ["get", "sp"], 0], faint, 2, strong] as ExpressionSpecification };
     case "rear": return {
       color: ["match", ["coalesce", ["get", "rf"], ""], "N", C.rear.N, "EW", C.rear.EW, "S", C.rear.S, C.miss] as ExpressionSpecification,
-      opacity: ["case", ["==", ["coalesce", ["get", "u"], 0], 1], faint, strong] as ExpressionSpecification };
+      opacity: strong };
   }
 }
 

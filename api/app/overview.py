@@ -24,7 +24,7 @@ STAGES = {"pre": "pre_inspection", "post": "post_inspection"}
 JUDGEMENTS = ("estimated_reserve", "expected_sale", "walk_away")
 PROPERTY_FIELDS = {
     "property_type": str, "build_status": str, "beds": int, "baths": int, "car_spaces": int, "land_m2": int,
-    "building_m2": int, "owners_corp_fees_aud_pa": int, "council_rates_aud_pa": int, "notes": str,
+    "building_m2": int, "floor_level": int, "has_lift": bool, "balcony_m2": int, "owners_corp_fees_aud_pa": int, "council_rates_aud_pa": int, "notes": str,
 }
 CAMPAIGN_FIELDS = {"sale_method": str, "listed_on": date, "outcome": str, "sold_price_aud": int,
                    "passed_in_bid_aud": int}
@@ -221,6 +221,8 @@ def build_rows(conn: psycopg.Connection, me: UUID | None, only: UUID | None = No
             "sold_vs_guide_pct": (round((c["sold_price_aud"] / guide_high - 1) * 100, 1)
                                   if c and c["sold_price_aud"] and guide_high else None),
             "guide_per_m2": round(guide_high / p["land_m2"]) if guide_high and p["land_m2"] else None,
+            # For units and apartments, the price per square metre inside is the one to compare.
+            "guide_per_building_m2": round(guide_high / p["building_m2"]) if guide_high and p["building_m2"] else None,
             "school_primary": ", ".join(sorted({h["label"] for h in context.get(pid, []) if h["code"].endswith("school_primary")})) or None,
             "school_secondary": ", ".join(sorted({h["label"] for h in context.get(pid, []) if h["code"].endswith("school_secondary")})) or None,
             "planning": ", ".join(sorted({h["label"] for h in context.get(pid, []) if "school" not in h["code"]})) or None,
@@ -292,6 +294,15 @@ def _coerce(kind: type, value: Any) -> Any:
             return int(float(value))
         if kind is date:
             return date.fromisoformat(str(value)[:10])
+        if kind is bool:
+            if isinstance(value, bool):
+                return value
+            text = str(value).strip().lower()
+            if text in ("true", "yes", "y", "1"):
+                return True
+            if text in ("false", "no", "n", "0"):
+                return False
+            raise ValueError
         return str(value).strip()
     except ValueError:
         raise HTTPException(422, f"Not a valid {kind.__name__}: {value!r}") from None

@@ -1,4 +1,4 @@
-# House Track. See PLAN.md §4 and README.md. All host paths and secrets come from .env.
+# House Track. See docs/DESIGN.md §4 and README.md. All host paths and secrets come from .env.
 # First run and quarterly refresh of region data: docker compose --profile setup run --rm setup
 name: housetrack
 

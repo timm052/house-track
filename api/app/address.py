@@ -2,7 +2,7 @@
 
 Every entry path (quick-add, edit, later imports) goes through `normalise`, so the
 same dwelling always produces the same `address_key`. The key is the fallback natural
-key after the G-NAF ID and plan + lot (PLAN.md §2).
+key after the G-NAF ID and plan + lot (docs/DESIGN.md §2).
 """
 
 import re

@@ -1,5 +1,5 @@
 """OpenStreetMap: clip the region's extract to the search area (Valhalla's input) and load the
-station list the Places screen picks from (PLAN.md D10)."""
+station list the Places screen picks from (docs/DESIGN.md D10)."""
 
 import json
 import subprocess

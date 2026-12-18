@@ -8,7 +8,7 @@ export default defineConfig({
   define: { __BUILD_ID__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
-    // Installable phone app with an offline app shell (PLAN.md milestone 3, D6). Data reads come from the
+    // Installable phone app with an offline app shell (docs/DESIGN.md D6). Data reads come from the
     // persisted query cache; writes that can't reach the server wait in the outbox (src/outbox.ts).
     VitePWA({
       registerType: "autoUpdate",

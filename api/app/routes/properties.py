@@ -264,7 +264,7 @@ def add_opinion(property_id: UUID, body: OpinionIn, person: Person) -> dict:
         if conn.execute("SELECT 1 FROM property WHERE id = %s", (property_id,)).fetchone() is None:
             raise not_found("Property")
         if body.expected_latest_id is not None or body.check_latest:
-            # Offline queue (PLAN.md D17): refuse if this verdict changed after the phone last saw it.
+            # Offline queue (docs/DESIGN.md D17): refuse if this verdict changed after the phone last saw it.
             latest = conn.execute(
                 "SELECT id, stance, created_by, created_at FROM opinion_current WHERE property_id = %s AND person_id = %s AND stage = %s",
                 (property_id, body.person_id or person, body.stage)).fetchone()

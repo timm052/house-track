@@ -1,5 +1,5 @@
 """Basemap: a Protomaps PMTiles extract clipped to the search area, plus the fonts and sprites the
-style needs, so the map works with no internet connection (PLAN.md decision 5)."""
+style needs, so the map works with no internet connection (docs/DESIGN.md decision 5)."""
 
 import json
 import shutil

@@ -88,7 +88,7 @@ export const LABEL = {
     sold_prior: "Sold prior", sold_at_auction: "Sold at auction", sold_after_auction: "Sold after auction",
     sold: "Sold", passed_in: "Passed in", withdrawn: "Withdrawn", disappeared: "Listing disappeared",
   } satisfies Record<Outcome, string>,
-  // Victorian labels for the generic database values (region pack, PLAN.md D9).
+  // Victorian labels for the generic database values (region pack, docs/DESIGN.md D9).
   guideSource: {
     price_statement: "Statement of Information", advertised: "Advertised", agent_verbal: "Agent (verbal)", other: "Other",
   } satisfies Record<GuideSource, string>,

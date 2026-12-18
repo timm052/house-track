@@ -17,11 +17,11 @@ COPY migrations ./migrations
 
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 EXPOSE 8000
-# Migrations run before the server starts; a failed migration stops the container (PLAN.md §4).
+# Migrations run before the server starts; a failed migration stops the container (docs/DESIGN.md §4).
 CMD ["sh", "-c", "python -m app.migrate && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"]
 
 
-# Region data setup (PLAN.md §4): the same code plus osmium and the pmtiles CLI.
+# Region data setup (docs/DESIGN.md §4): the same code plus osmium and the pmtiles CLI.
 FROM api AS setup
 ARG TARGETARCH
 RUN apt-get update \

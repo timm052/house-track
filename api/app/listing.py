@@ -1,5 +1,5 @@
 """Listing URLs. Recognising the portal and its listing ID from the URL shape is the only
-portal-specific logic in milestone 1; it doesn't fetch anything (PLAN.md D12)."""
+portal-specific logic in milestone 1; it doesn't fetch anything (docs/DESIGN.md D12)."""
 
 import re
 from urllib.parse import urlsplit, urlunsplit

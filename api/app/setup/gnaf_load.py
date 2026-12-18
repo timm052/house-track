@@ -2,7 +2,7 @@
 
 The quarterly G-NAF zip (data.gov.au, Open G-NAF EULA) holds pipe-separated files per state.
 We stage the four tables we need, join them, and compute each address's key with the same
-normaliser the API uses, so an exact key lookup matches a typed-in property (PLAN.md §2).
+normaliser the API uses, so an exact key lookup matches a typed-in property (docs/DESIGN.md §2).
 The new table is built beside the old one and swapped in at the end, so a failed run leaves
 the previous release in place.
 """

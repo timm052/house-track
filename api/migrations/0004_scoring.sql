@@ -1,4 +1,4 @@
--- 0004 milestone 6: weighted scoring against the household's own criteria (PLAN.md §5 Should).
+-- 0004 milestone 6: weighted scoring against the household's own criteria (docs/DESIGN.md §5 Should).
 -- Criteria and weights are shared; scores are per person and append-only like verdicts.
 
 CREATE TABLE criterion (

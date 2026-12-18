@@ -1,4 +1,4 @@
-"""The hills on the walk to the station (PLAN.md row 19).
+"""The hills on the walk to the station.
 
 For each house's walk to its nearest station, and each benchmark walk, the worker:
 1. asks the routing engine for the walking path;

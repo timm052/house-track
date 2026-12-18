@@ -1,4 +1,4 @@
-// Overview (PLAN.md milestone 2.5, D15-D18): every house in one Excel-like grid. Edits save when you
+// Overview (docs/DESIGN.md D15-D18): every house in one Excel-like grid. Edits save when you
 // leave a cell, with per-field conflict checks; filters, sort and visible columns form shared views.
 import { RevoGrid, Editor, type EditorType } from "@revolist/react-datagrid";
 import type { ColumnRegular, HyperFunc, VNode } from "@revolist/revogrid";

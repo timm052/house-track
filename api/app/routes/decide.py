@@ -91,7 +91,7 @@ def add_score(property_id: UUID, body: ScoreIn, person: Person) -> dict:
     return property_scores(property_id)
 
 
-# ─── listing pre-fill (⚠ scraping, fragile: PLAN.md D12) ──────────────
+# ─── listing pre-fill (⚠ scraping, fragile: docs/DESIGN.md D12) ──────────────
 class PrefillIn(BaseModel):
     url: str = Field(pattern=r"^https?://")
 

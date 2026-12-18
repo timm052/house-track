@@ -1,4 +1,4 @@
-"""Saving what a listing capture found, once the person has ticked what they want (PLAN.md D12).
+"""Saving what a listing capture found, once the person has ticked what they want (docs/DESIGN.md D12).
 
 Idempotent, so the same listing can be captured again to pick up what changed: agents, inspections, links and
 photos already there are skipped, and a price guide is only added when it differs from the latest one.

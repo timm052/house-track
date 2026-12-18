@@ -1,4 +1,4 @@
-"""Purchase costs and the highest affordable bid (PLAN.md §5 Should, region pack D9).
+"""Purchase costs and the highest affordable bid (docs/DESIGN.md §5 Should, region pack D9).
 
 Only Victoria is implemented. Rates are the published land transfer duty scales for contracts from
 1 July 2023; check them against the State Revenue Office before relying on a figure, and update the

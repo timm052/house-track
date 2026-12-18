@@ -761,7 +761,7 @@ function Opinions({ p }: { p: Detail }) {
   const queryClient = useQueryClient();
   const [queuedMsg, setQueuedMsg] = useState<string | null>(null);
   async function record(stance: Stance) {
-    // Through the outbox, so a verdict typed with no signal isn't lost (PLAN.md D6).
+    // Through the outbox, so a verdict typed with no signal isn't lost (docs/DESIGN.md D6).
     const id = newId();
     const seen = p.opinions.find((o) => o.person_id === whose && o.stage === stage)?.id ?? null;
     try {

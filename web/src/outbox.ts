@@ -1,4 +1,4 @@
-// Offline outbox (PLAN.md D6, D17): opinions, notes, logged inspections and photos taken with no signal
+// Offline outbox (docs/DESIGN.md D6, D17): opinions, notes, logged inspections and photos taken with no signal
 // wait here, in IndexedDB (photos as the files themselves), and are sent when the connection returns. Each item carries its own id so a resend is a no-op, and
 // verdicts carry the version the phone last saw so a change made meanwhile comes back as a conflict.
 import { del, get, set } from "idb-keyval";

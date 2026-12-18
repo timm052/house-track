@@ -1,4 +1,4 @@
-"""Region packs (PLAN.md D9). Only Victoria exists; a new state adds an entry here plus its
+"""Region packs (docs/DESIGN.md D9). Only Victoria exists; a new state adds an entry here plus its
 overlay importers (milestone 5) and labels in the web app."""
 
 from dataclasses import dataclass

@@ -1,4 +1,4 @@
-"""Everything a listing page says about a house, read from what the bookmarklet sends (PLAN.md D12).
+"""Everything a listing page says about a house, read from what the bookmarklet sends (docs/DESIGN.md D12).
 
 The bookmarklet runs in your own browser on the listing page, so nothing is blocked. It sends the page's
 own structured data rather than the whole page:

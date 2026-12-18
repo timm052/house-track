@@ -1,5 +1,5 @@
-"""Clients for the two outside services the worker uses: Valhalla (self-hosted routing, PLAN.md D11)
-and Nominatim (free public geocoding fallback, PLAN.md decision 6)."""
+"""Clients for the two outside services the worker uses: Valhalla (self-hosted routing, docs/DESIGN.md D11)
+and Nominatim (free public geocoding fallback, docs/DESIGN.md decision 6)."""
 
 import json
 import math

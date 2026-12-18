@@ -9,13 +9,15 @@
 #   ./update.sh 0.3.2        # that version
 #   ./update.sh              # the version already in .env
 #
-# Needs a GitHub token (classic, scope read:packages only) in .github-token next to this script. Unraid's /root
-# is wiped on reboot, so the token lives here and the registry sign-in is repeated each run. On Unraid, updates
-# and failures show up as notifications.
+# The images come from ghcr.io/<IMAGE_OWNER> (IMAGE_OWNER in the environment or .env; timm052 if neither sets it).
+# If those images are private, put a GitHub token (classic, scope read:packages only) in .github-token next to this
+# script; for public images no token is needed. Unraid's /root is wiped on reboot, so the token lives here and the
+# registry sign-in is repeated each run. On Unraid, updates and failures show up as notifications.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-OWNER=timm052
+OWNER=${IMAGE_OWNER:-$(sed -n 's/^IMAGE_OWNER=//p' .env 2>/dev/null || true)}
+OWNER=${OWNER:-timm052}
 REGISTRY=ghcr.io/$OWNER
 TOKEN_FILE=.github-token
 NOTIFY=/usr/local/emhttp/webGui/scripts/notify   # Unraid's notifications, when there
@@ -25,9 +27,11 @@ notify() {  # importance (normal|warning|alert), subject, description
 }
 trap 'notify alert "House Track update failed" "update.sh stopped at line $LINENO. See the log in $PWD."' ERR
 
-[ -s "$TOKEN_FILE" ] || { echo "Put a GitHub token (classic, scope read:packages) in $PWD/$TOKEN_FILE first."; exit 1; }
-TOKEN=$(tr -d '[:space:]' < "$TOKEN_FILE")
-echo "$TOKEN" | docker login ghcr.io -u "$OWNER" --password-stdin > /dev/null
+TOKEN=""
+if [ -s "$TOKEN_FILE" ]; then   # private images: sign in to the registry
+  TOKEN=$(tr -d '[:space:]' < "$TOKEN_FILE")
+  echo "$TOKEN" | docker login ghcr.io -u "$OWNER" --password-stdin > /dev/null
+fi
 
 published() {  # are all three of this version's images in the registry? (a tag whose build failed has none)
   for image in api web setup; do
@@ -37,7 +41,7 @@ published() {  # are all three of this version's images in the registry? (a tag 
 
 versions() {  # every version tag of the api image, newest first
   local bearer
-  bearer=$(curl -fsSL -u "$OWNER:$TOKEN" "https://ghcr.io/token?service=ghcr.io&scope=repository:$OWNER/housetrack-api:pull" \
+  bearer=$(curl -fsSL ${TOKEN:+-u "$OWNER:$TOKEN"} "https://ghcr.io/token?service=ghcr.io&scope=repository:$OWNER/housetrack-api:pull" \
            | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
   curl -fsSL -H "Authorization: Bearer $bearer" "https://ghcr.io/v2/$OWNER/housetrack-api/tags/list?n=1000" \
     | grep -o '"[0-9]*\.[0-9]*\.[0-9]*"' | tr -d '"' | sort -rV

@@ -1,4 +1,4 @@
-"""Block analysis (the map's Blocks mode; PLAN.md §5, lot boundaries).
+"""Block analysis (the map's Blocks mode; docs/DESIGN.md §5, lot boundaries).
 
 For each suburb the household picks, the worker downloads from Victoria's open map service (the same one the planning
 overlays come from): the suburb's boundary, every property boundary in it with its address (Vicmap Property), and the

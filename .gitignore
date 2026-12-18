@@ -1,5 +1,19 @@
+# Settings and secrets: only .env.example and .env.dev (local-only, no real secrets) are committed.
 .env
+.env.*
+!.env.example
+!.env.dev
+.github-token
+rclone.conf
+*.pem
+*.key
+
+# Local data, backups and logs
 .dev-data/
+*.dump
+update.log
+
+# Build and tool output
 node_modules/
 dist/
 .venv/

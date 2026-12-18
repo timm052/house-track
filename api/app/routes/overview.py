@@ -1,4 +1,4 @@
-"""Overview grid, saved views and favourite places (milestone 2.5, PLAN.md D15-D19)."""
+"""Overview grid, saved views and favourite places (docs/DESIGN.md D15-D19)."""
 
 from typing import Any
 from uuid import UUID

@@ -1,7 +1,7 @@
 """Lookups against the G-NAF address database built by the setup job (app/setup/gnaf_load.py).
 
 G-NAF lives in its own database (`gnaf`), rebuilt from source each quarter and left out of
-backups (PLAN.md §4). Everything here degrades to "no result" when that database hasn't been
+backups (docs/DESIGN.md §4). Everything here degrades to "no result" when that database hasn't been
 built yet, so milestone-1 behaviour keeps working.
 """
 

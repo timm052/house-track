@@ -1,4 +1,4 @@
-// Weekly refresh from Domain (PLAN.md D12). The "Refresh from Domain" bookmarklet, clicked on any domain.com.au
+// Weekly refresh from Domain (docs/DESIGN.md D12). The "Refresh from Domain" bookmarklet, clicked on any domain.com.au
 // page, opens this page. The two talk by postMessage:
 //   Domain tab  → here: "ht-hello" (so we learn and check its origin)
 //   here        → Domain tab: the houses to check and the gap between them

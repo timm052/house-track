@@ -1,4 +1,4 @@
-// Auction day (PLAN.md §5 Should): the limit shown large, a running bid log with one-tap increments,
+// Auction day (docs/DESIGN.md §5 Should): the limit shown large, a running bid log with one-tap increments,
 // and a hard stop before any bid of ours goes over the walk-away limit.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";

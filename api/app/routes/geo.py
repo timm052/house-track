@@ -65,7 +65,7 @@ def _feature(geometry: dict, properties: dict) -> dict:
 
 @router.get("/map")
 def map_data(person: OptionalPerson) -> dict:
-    """Everything the map draws, with area flags worked out for the person asking (PLAN.md D3)."""
+    """Everything the map draws, with area flags worked out for the person asking (docs/DESIGN.md D3)."""
     with tx() as conn:
         props = conn.execute(
             """SELECT p.id, ST_AsGeoJSON(p.location)::json AS geometry, p.unit, p.street_number, p.street,
@@ -140,7 +140,7 @@ def update_area(area_id: UUID, body: AreaPatch, person: Person) -> dict:
 
 @router.delete("/areas/{area_id}", status_code=204)
 def archive_area(area_id: UUID, person: Person) -> None:
-    """Archived, not deleted, so earlier exclusions still make sense (PLAN.md §2)."""
+    """Archived, not deleted, so earlier exclusions still make sense (docs/DESIGN.md §2)."""
     with tx(person) as conn:
         conn.execute("UPDATE area SET archived_at = now() WHERE id = %s AND archived_at IS NULL", (area_id,))
 

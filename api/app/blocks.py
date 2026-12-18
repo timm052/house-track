@@ -39,7 +39,7 @@ DEFAULT_PREFS = {
     "min_m2": 600, "max_m2": 2000,      # block size wanted
     "max_incline": 8,                    # % slope, either way
     "directions": ["level", "up", "down", "across"],
-    "include_units": False,              # a unit's strata lot is not a block you'd buy
+    "lot_type": "any",                   # any lot, only houses' own lots, or only units' shared strata lots
     "split": {"NRZ": 400, "GRZ": 300, "RGZ": 200, "MUZ": 200},   # smallest lot a subdivision might give, by zone
     "split_frontage": 12,                # metres of street needed to split (a driveway and a lot)
 }
@@ -285,7 +285,14 @@ def analyse_pending() -> int:
 # ─── reading, with the household's preferences ─────────────────────────
 def prefs(conn: psycopg.Connection) -> dict:
     row = conn.execute("SELECT value FROM household_setting WHERE key = 'block_prefs'").fetchone()
-    return {**DEFAULT_PREFS, **(row["value"] if row else {})}
+    saved = dict(row["value"]) if row else {}
+    saved.pop("include_units", None)   # before 0.5.0: unit lots left out unless asked for; now lot_type, default any
+    return {**DEFAULT_PREFS, **saved}
+
+
+def lot_type_matches(is_unit: bool | None, lot_type: str | None) -> bool:
+    """Whether a block is the kind of lot asked for: a house's own lot or a unit's shared strata lot."""
+    return lot_type not in ("house", "unit") or bool(is_unit) == (lot_type == "unit")
 
 
 def zone_family(code: str | None) -> str | None:
@@ -308,7 +315,7 @@ def split_lots(b: dict, p: dict) -> int:
 
 def fits(b: dict, p: dict) -> bool | None:
     """Whether a block meets the preferences: True, False, or None when its slope isn't known."""
-    if b.get("is_unit") and not p.get("include_units"):
+    if not lot_type_matches(b.get("is_unit"), p.get("lot_type")):
         return False
     area = b.get("area_m2")
     if area is None or not (p["min_m2"] <= area <= p["max_m2"]):

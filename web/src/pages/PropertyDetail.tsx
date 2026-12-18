@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
-  api, PROPERTY_TYPES, STATUSES,
+  api, PROPERTY_TYPES, STATUSES, floorLabel, isStrata,
   type Campaign, type GuideSource, type JudgementKind, type PropertyDetail as Detail,
   type PropertyType, type SaleMethod, type Stage, type Stance, type Status, ApiError } from "../api";
 import SoldAgainst from "../SoldAgainst";
@@ -278,7 +278,9 @@ function Title({ p }: { p: Detail }) {
   if (p.land_m2 != null) facts.push(p.land_m2 >= 10_000
     ? [<LandPlot />, (p.land_m2 / 10_000).toLocaleString(undefined, { maximumFractionDigits: 2 }), "ha land"]
     : [<LandPlot />, Number(p.land_m2).toLocaleString(), "m² land"]);
-  if (p.building_m2 != null) facts.push([<Building2 />, Number(p.building_m2).toLocaleString(), "m² building"]);
+  if (p.building_m2 != null) facts.push([<Building2 />, Number(p.building_m2).toLocaleString(), isStrata(p.property_type) ? "m² inside" : "m² building"]);
+  if (p.floor_level != null) facts.push([<Building2 />, p.floor_level === 0 ? "Ground" : String(Math.abs(p.floor_level)),
+    p.floor_level === 0 ? "floor" : p.floor_level < 0 ? "basement level" : p.has_lift ? "level, lift" : "level"]);
   facts.push([<House />, p.property_type[0].toUpperCase() + p.property_type.slice(1),
               p.build_status === "established" ? "established" : p.build_status.replace(/_/g, " ")]);
   return (
@@ -388,6 +390,9 @@ function DetailsTable({ p }: { p: Detail }) {
     ["Car spaces", p.car_spaces?.toString() ?? null],
     ["Land", p.land_m2 != null ? `${Number(p.land_m2).toLocaleString()} m²` : null],
     ["Building", p.building_m2 != null ? `${Number(p.building_m2).toLocaleString()} m²` : null],
+    ["Floor", p.floor_level != null ? floorLabel(p.floor_level) : null],
+    ["Lift", p.has_lift == null ? null : p.has_lift ? "Yes" : "No"],
+    ["Balcony or courtyard", p.balcony_m2 != null ? `${Number(p.balcony_m2).toLocaleString()} m²` : null],
     ["Owners corp", p.owners_corp_fees_aud_pa != null ? `${money(p.owners_corp_fees_aud_pa)} a year` : null],
     ["Council rates", p.council_rates_aud_pa != null ? `${money(p.council_rates_aud_pa)} a year` : null],
     ["Title", p.plan_number || p.lot_number ? [p.lot_number && `Lot ${p.lot_number}`, p.plan_number].filter(Boolean).join(" on ") : null],
@@ -590,8 +595,9 @@ function EditProperty({ p, onDone }: { p: Detail; onDone: () => void }) {
     unit: p.unit ?? "", street_number: p.street_number ?? "", street: p.street ?? "", suburb: p.suburb ?? "",
     postcode: p.postcode ?? "", plan_number: p.plan_number ?? "", lot_number: p.lot_number ?? "",
     property_type: p.property_type, beds: p.beds?.toString() ?? "", baths: p.baths?.toString() ?? "",
-    car_spaces: p.car_spaces?.toString() ?? "", land_m2: p.land_m2?.toString() ?? "",
-    owners_corp: p.owners_corp_fees_aud_pa?.toString() ?? "", notes: p.notes ?? "",
+    car_spaces: p.car_spaces?.toString() ?? "", land_m2: p.land_m2?.toString() ?? "", building_m2: p.building_m2?.toString() ?? "",
+    floor_level: p.floor_level?.toString() ?? "", has_lift: p.has_lift == null ? "" : p.has_lift ? "yes" : "no",
+    balcony_m2: p.balcony_m2?.toString() ?? "", owners_corp: p.owners_corp_fees_aud_pa?.toString() ?? "", notes: p.notes ?? "",
   });
   const input = (k: keyof typeof f) => ({
     value: f[k], onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value }),
@@ -605,7 +611,9 @@ function EditProperty({ p, onDone }: { p: Detail; onDone: () => void }) {
     const address = { unit: s(f.unit), street_number: s(f.street_number), street: s(f.street), suburb: s(f.suburb),
                       postcode: s(f.postcode), plan_number: s(f.plan_number), lot_number: s(f.lot_number) };
     const fields = { property_type: f.property_type, beds: n(f.beds), baths: n(f.baths), car_spaces: n(f.car_spaces),
-                     land_m2: n(f.land_m2), owners_corp_fees_aud_pa: n(f.owners_corp), notes: s(f.notes) };
+                     land_m2: n(f.land_m2), building_m2: n(f.building_m2), floor_level: n(f.floor_level),
+                     has_lift: f.has_lift === "" ? null : f.has_lift === "yes", balcony_m2: n(f.balcony_m2),
+                     owners_corp_fees_aud_pa: n(f.owners_corp), notes: s(f.notes) };
     const was = p as unknown as Record<string, unknown>;
     const body: Record<string, unknown> = {}, expected: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(fields)) if (v !== (was[k] ?? null)) { body[k] = v; expected[k] = was[k] ?? null; }
@@ -641,10 +649,23 @@ function EditProperty({ p, onDone }: { p: Detail; onDone: () => void }) {
         <label>Baths<input inputMode="numeric" {...input("baths")} /></label>
         <label>Cars<input inputMode="numeric" {...input("car_spaces")} /></label>
       </div>
-      <div className="grid2">
+      <div className="grid3">
         <label>Land m²<input inputMode="numeric" {...input("land_m2")} /></label>
+        <label>{isStrata(f.property_type) ? "Inside m²" : "Building m²"}<input inputMode="numeric" {...input("building_m2")} /></label>
         <label>Owners corp $/yr<input inputMode="numeric" {...input("owners_corp")} /></label>
       </div>
+      {/* Units and apartments: where in the building it is. Shown for a house too once something's filled in. */}
+      {(isStrata(f.property_type) || f.floor_level || f.has_lift || f.balcony_m2) && (
+        <div className="grid3">
+          <label>Floor level<input inputMode="numeric" placeholder="0 = ground" {...input("floor_level")} /></label>
+          <label>Lift
+            <select value={f.has_lift} onChange={(e) => setF({ ...f, has_lift: e.target.value })}>
+              <option value="">Not known</option><option value="yes">Yes</option><option value="no">No</option>
+            </select>
+          </label>
+          <label>Balcony m²<input inputMode="numeric" {...input("balcony_m2")} /></label>
+        </div>
+      )}
       <label>Notes<textarea {...input("notes")} /></label>
       {write.error && <p className="error">{(write.error as Error).message}</p>}
       <button className="primary" onClick={save} disabled={write.isPending}>Save changes</button>

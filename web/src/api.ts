@@ -37,6 +37,9 @@ type PropertyBase = Address & {
   car_spaces: number | null;
   land_m2: number | null;
   building_m2: number | null;
+  floor_level: number | null;   // units and apartments; 0 is the ground floor
+  has_lift: boolean | null;
+  balcony_m2: number | null;
   owners_corp_fees_aud_pa: number | null;
   council_rates_aud_pa: number | null;
   notes: string | null;
@@ -115,7 +118,15 @@ export type PropertyDetail = PropertyBase & {
   to_inspect: boolean;  // on the household's To inspect list
 };
 
-export type Settings = { walk_limit_min: number };
+/** property_types: what the household is looking at, the first being what a new house starts as; empty for any. */
+export type Settings = { walk_limit_min: number; property_types: PropertyType[] };
+
+/** Types that share a building or strata block, where the floor, lift, balcony and owners corporation matter. */
+export const STRATA_TYPES: PropertyType[] = ["unit", "apartment", "townhouse"];
+export const isStrata = (t: PropertyType | null | undefined) => !!t && STRATA_TYPES.includes(t);
+export const typeLabel = (t: PropertyType) => t[0].toUpperCase() + t.slice(1);
+/** "Ground floor", "Level 4", "Basement level 1". */
+export const floorLabel = (level: number) => level === 0 ? "Ground floor" : level < 0 ? `Basement level ${-level}` : `Level ${level}`;
 
 // ─── acting person (profile picker) ───────────────────────────────────
 const PERSON_KEY = "housetrack.person";

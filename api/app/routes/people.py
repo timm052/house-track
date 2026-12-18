@@ -1,5 +1,6 @@
 """Household members and household settings."""
 
+from typing import get_args
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
@@ -8,11 +9,13 @@ from psycopg.types.json import Jsonb
 
 from ..db import tx
 from ..deps import Person, not_found, update_columns
-from ..schemas import PersonIn, PersonPatch, SettingIn
+from ..schemas import PersonIn, PersonPatch, PropertyType, SettingIn
 
 router = APIRouter(prefix="/api")
 
-SETTING_KEYS = {"walk_limit_min"}
+# property_types: the kinds of property the household is looking at, first the one new houses start as. Empty: any.
+SETTING_KEYS = {"walk_limit_min", "property_types"}
+DEFAULT_SETTINGS = {"walk_limit_min": 20, "property_types": []}
 
 
 @router.get("/persons")
@@ -88,7 +91,7 @@ def delete_person(person_id: UUID, me: Person) -> None:
 def get_settings() -> dict:
     with tx() as conn:
         rows = conn.execute("SELECT key, value FROM household_setting").fetchall()
-    return {"walk_limit_min": 20} | {r["key"]: r["value"] for r in rows}
+    return DEFAULT_SETTINGS | {r["key"]: r["value"] for r in rows}
 
 
 @router.put("/settings/{key}")
@@ -97,6 +100,9 @@ def put_setting(key: str, body: SettingIn, person: Person) -> dict:
         raise not_found("Setting")
     if key == "walk_limit_min" and not (type(body.value) is int and 1 <= body.value <= 120):
         raise HTTPException(422, "walk_limit_min must be a whole number of minutes from 1 to 120.")
+    if key == "property_types" and not (isinstance(body.value, list) and len(set(body.value)) == len(body.value)
+                                        and all(v in get_args(PropertyType) for v in body.value)):
+        raise HTTPException(422, f"property_types must be a list of different types from: {', '.join(get_args(PropertyType))}.")
     with tx(person) as conn:
         conn.execute(
             "INSERT INTO household_setting (key, value) VALUES (%s, %s) "

@@ -2,6 +2,12 @@
 
 What changed in each release, newest first. Database changes apply by themselves when the API starts.
 
+## 0.5.0
+
+- **Units and apartments.** Settings has a new **What we're looking for** section: pick the kinds of property you're tracking (house, townhouse, unit, apartment, land, other). New houses start as the first one you pick, and the Add form lists your picks first. Units, apartments and townhouses get fields for the **floor level**, whether there's a **lift**, the **balcony or courtyard** area and the **owners corporation** fee, on the Add form and the house page. Overview has matching **Level**, **Lift** and **Balcony m²** columns, plus **Guide/m² inside** (the guide over the inside area). Trends shows the **median sold per m² inside**.
+- **Blocks: the lot type is an optional filter.** Blocks used to leave out unit lots unless you ticked "Include unit lots". Now every lot counts unless you choose **House lots** or **Unit and apartment lots** in the block preferences. Lots of the other type stay faint on the map whichever colouring you use. If you'd turned on "Include unit lots", nothing changes for you. If you hadn't, unit lots now count until you choose House lots.
+- Database: migration `0024` adds `floor_level`, `has_lift` and `balcony_m2` to houses.
+
 ## 0.4.25
 
 - The same as 0.4.24, released from the cleaned-up history (0.4.24 itself didn't build). Walk benchmarks start empty: add your own in Settings; ones you already have are kept.

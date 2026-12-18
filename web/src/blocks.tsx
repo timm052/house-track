@@ -7,8 +7,11 @@ import { useState } from "react";
 import { api } from "./api";
 
 export type Direction = "level" | "up" | "down" | "across";
+/** Which lots count: every lot, houses' own lots, or units' shared strata lots. */
+export type LotType = "any" | "house" | "unit";
+export const LOT_TYPES: [LotType, string][] = [["any", "Any lot"], ["house", "House lots"], ["unit", "Unit and apartment lots"]];
 export type BlockPrefs = {
-  min_m2: number; max_m2: number; max_incline: number; directions: Direction[]; include_units: boolean;
+  min_m2: number; max_m2: number; max_incline: number; directions: Direction[]; lot_type: LotType;
   split: Record<string, number | null>; split_frontage: number;
 };
 export type Block = {
@@ -85,9 +88,12 @@ export function splitLots(b: { area_m2?: number | null; frontage_m?: number | nu
   return Math.min(Math.floor(b.area_m2 / smallest), 9);
 }
 
+/** Whether a block is the kind of lot asked for (as the server's lot_type_matches()). */
+export const lotTypeMatches = (isUnit: boolean, t: LotType | undefined) => !t || t === "any" || isUnit === (t === "unit");
+
 /** Whether a block meets the preferences: true, false, or null when its slope isn't known (as the server's fits()). */
 export function fitsBlock(b: Pick<Block, "is_unit" | "area_m2" | "incline_pct" | "direction">, p: BlockPrefs): boolean | null {
-  if (b.is_unit && !p.include_units) return false;
+  if (!lotTypeMatches(b.is_unit, p.lot_type)) return false;
   if (b.area_m2 == null || b.area_m2 < p.min_m2 || b.area_m2 > p.max_m2) return false;
   if (b.incline_pct == null) return null;
   return b.incline_pct <= p.max_incline && b.direction != null && p.directions.includes(b.direction);
@@ -96,7 +102,7 @@ export function fitsBlock(b: Pick<Block, "is_unit" | "area_m2" | "incline_pct" |
 /** Why a block falls outside the preferences (empty when it fits; null slope is reported as unknown, not a reason). */
 export function whyNot(b: Pick<Block, "is_unit" | "area_m2" | "incline_pct" | "direction">, p: BlockPrefs): string[] {
   const out: string[] = [];
-  if (b.is_unit && !p.include_units) out.push("A unit's shared lot");
+  if (!lotTypeMatches(b.is_unit, p.lot_type)) out.push(b.is_unit ? "A unit's shared lot" : "A house's own lot");
   if (b.area_m2 != null && b.area_m2 < p.min_m2) out.push(`Under ${p.min_m2.toLocaleString()} m²`);
   if (b.area_m2 != null && b.area_m2 > p.max_m2) out.push(`Over ${p.max_m2.toLocaleString()} m²`);
   if (b.incline_pct != null && b.incline_pct > p.max_incline) out.push(`Steeper than ${p.max_incline}%`);
@@ -207,7 +213,7 @@ export function BlockFacts({ b, prefs }: { b: Block; prefs: BlockPrefs | undefin
 }
 
 /** The block preferences as a form: size range, steepest incline (a named band or a custom %), which ways it may
- *  fall, and units. With `full`, the subdivision rules too (Settings). */
+ *  fall, and which kind of lot (optional: any by default). With `full`, the subdivision rules too (Settings). */
 export function PrefsEditor({ value, onChange, full = false }: { value: BlockPrefs; onChange: (p: BlockPrefs) => void; full?: boolean }) {
   const set = (patch: Partial<BlockPrefs>) => onChange({ ...value, ...patch });
   const num = (s: string) => (s.trim() === "" ? 0 : Math.max(0, Number(s.replace(/[^\d.]/g, "")) || 0));
@@ -250,8 +256,17 @@ export function PrefsEditor({ value, onChange, full = false }: { value: BlockPre
           })}
         </div>
       </div>
-      <label className="bp-check"><input type="checkbox" checked={value.include_units} onChange={(e) => set({ include_units: e.target.checked })} />
-        <span>Include unit lots <span className="muted small">(a unit's shared strata block)</span></span></label>
+      <div className="bp-row">
+        <span className="bp-label">Lot type</span>
+        <div className="chips">
+          {LOT_TYPES.map(([t, label]) => (
+            <button key={t} className={`chip ${(value.lot_type ?? "any") === t ? "on" : ""}`} aria-pressed={(value.lot_type ?? "any") === t}
+              onClick={() => set({ lot_type: t })}>{label}</button>
+          ))}
+        </div>
+        {value.lot_type === "unit" && <p className="small muted" style={{ margin: 0 }}>A unit lot is the whole strata block the units share,
+          so its size and slope are the building's, not one unit's.</p>}
+      </div>
       {full && (
         <div className="bp-row">
           <span className="bp-label">Could be split</span>

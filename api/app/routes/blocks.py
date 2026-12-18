@@ -16,6 +16,7 @@ from ..deps import Person, not_found
 router = APIRouter(prefix="/api")
 
 Direction = Literal["level", "up", "down", "across"]
+LotType = Literal["any", "house", "unit"]   # every lot, houses' own lots, or units' shared strata lots
 BLOCK_COLUMNS = ("pfi, suburb, address, is_unit, addresses, area_m2, frontage_m, depth_m, regularity, battleaxe, fall_m, cross_fall_m, "
                  "along_pct, across_pct, incline_pct, steepest_pct, direction, profile, rear_bearing, zone_code")
 
@@ -65,7 +66,7 @@ class PrefsIn(BaseModel):
     max_m2: int = Field(ge=0, le=1_000_000)
     max_incline: float = Field(ge=0, le=100)
     directions: list[Direction] = Field(min_length=1)
-    include_units: bool = False
+    lot_type: LotType = "any"
     split: dict[str, int | None] = Field(default_factory=lambda: dict(blocks.DEFAULT_PREFS["split"]))
     split_frontage: float = Field(default=12, ge=0, le=100)
 
@@ -116,7 +117,7 @@ class AreaQuery(BaseModel):
     max_m2: int
     max_incline: float
     directions: list[Direction]
-    include_units: bool = False
+    lot_type: LotType = "any"
     size: int = Field(default=250, ge=80, le=2000)   # hexagon width, metres
 
 
@@ -124,16 +125,16 @@ class AreaQuery(BaseModel):
 def areas(q: AreaQuery) -> dict:
     """Where many blocks fit: a grid of hexagons over the analysed suburbs, each with how many blocks it holds and how
     many fit, and the streets with the most that fit."""
-    params = {"min": q.min_m2, "max": q.max_m2, "inc": q.max_incline, "dirs": q.directions, "units": q.include_units,
+    params = {"min": q.min_m2, "max": q.max_m2, "inc": q.max_incline, "dirs": q.directions, "lot": q.lot_type,
               "size": q.size / 2}
-    fit = """(b.area_m2 BETWEEN %(min)s AND %(max)s AND b.incline_pct <= %(inc)s AND b.direction = ANY(%(dirs)s)
-              AND (%(units)s OR NOT b.is_unit))"""
+    fit = """(b.area_m2 BETWEEN %(min)s AND %(max)s AND b.incline_pct <= %(inc)s AND b.direction = ANY(%(dirs)s))"""
+    lot = "(%(lot)s = 'any' OR b.is_unit = (%(lot)s = 'unit'))"   # the lot type is a filter: other lots aren't counted
     with tx() as conn:
         # Each block's own hexagon, found from its point (the grid is anchored at the origin, so every block's lookup
         # agrees): the work grows with the blocks, not with the area the suburbs span.
         hexes = conn.execute(
-            f"""WITH b AS (SELECT *, ST_Transform(ST_PointOnSurface(geom), 7855) AS pt FROM block
-                           WHERE %(units)s OR NOT is_unit),
+            f"""WITH b AS (SELECT *, ST_Transform(ST_PointOnSurface(geom), 7855) AS pt FROM block b
+                           WHERE {lot}),
                     h AS (SELECT DISTINCT ON (b.pfi) b.*, g.i, g.j, g.geom AS hex
                           FROM b, LATERAL ST_HexagonGrid(%(size)s, b.pt) g WHERE ST_Intersects(g.geom, b.pt)
                           ORDER BY b.pfi, g.i, g.j)
@@ -143,7 +144,7 @@ def areas(q: AreaQuery) -> dict:
         streets = conn.execute(
             f"""SELECT initcap(b.street) AS street, initcap(b.suburb) AS suburb, count(*) AS total,
                        count(*) FILTER (WHERE {fit}) AS fit
-                FROM block b WHERE b.street IS NOT NULL AND (%(units)s OR NOT b.is_unit)
+                FROM block b WHERE b.street IS NOT NULL AND {lot}
                 GROUP BY b.street, b.suburb HAVING count(*) FILTER (WHERE {fit}) >= 3
                 ORDER BY count(*) FILTER (WHERE {fit}) DESC, count(*) FILTER (WHERE {fit})::float / count(*) DESC LIMIT 8""",
             params).fetchall()

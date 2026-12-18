@@ -1,8 +1,9 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AddressSearch from "../AddressSearch";
-import { api, ApiError, PROPERTY_TYPES, type Address, type BuildStatus, type PropertyType, type SaleMethod } from "../api";
+import { api, ApiError, isStrata, PROPERTY_TYPES, typeLabel, type Address, type BuildStatus, type PropertyType, type SaleMethod,
+         type Settings } from "../api";
 import { fromLocalInput, LABEL, parseMoney, toLocalInput } from "../format";
 import { CaptureReview, defaultChoices, ExistingUpdate, extrasFor, listingNotes, type Capture, type Choices } from "../listing/Capture";
 
@@ -31,7 +32,18 @@ export default function QuickAdd() {
   const [addr, setAddr] = useState<Address>(EMPTY);
   const [gnafPid, setGnafPid] = useState<string | null>(null);
   const [byLot, setByLot] = useState(false);
-  const [type, setType] = useState<PropertyType>("house");
+  const [type, setTypeState] = useState<PropertyType>("house");
+  // New houses start as the first type in Settings → What we're looking for, until the person or a listing picks one.
+  const typeChosen = useRef(false);
+  const setType = (t: PropertyType) => { typeChosen.current = true; setTypeState(t); };
+  const settings = useQuery({ queryKey: ["settings"], queryFn: () => api<Settings>("/api/settings"), staleTime: 60_000 });
+  const lookingFor = settings.data?.property_types ?? [];
+  useEffect(() => {
+    if (!typeChosen.current && lookingFor.length) setTypeState(lookingFor[0]);
+  }, [lookingFor.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [floor, setFloor] = useState("");
+  const [lift, setLift] = useState<"" | "yes" | "no">("");
+  const [ocFee, setOcFee] = useState("");
   const [build, setBuild] = useState<BuildStatus>("established");
   const [beds, setBeds] = useState("");
   const [baths, setBaths] = useState("");
@@ -205,6 +217,9 @@ export default function QuickAdd() {
           car_spaces: count(cars),
           land_m2: area(land),
           building_m2: area(building),
+          floor_level: isStrata(type) ? count(floor) : null,
+          has_lift: isStrata(type) && lift ? lift === "yes" : null,
+          owners_corp_fees_aud_pa: isStrata(type) ? parseMoney(ocFee) : null,
           notes: capture && choices?.notes ? listingNotes(capture) : null,
           listing: capture && choices && !capture.existing_property_id ? extrasFor(capture, choices) : null,
           campaign: method
@@ -320,7 +335,8 @@ export default function QuickAdd() {
           <label>
             Type
             <select value={type} onChange={(e) => setType(e.target.value as PropertyType)}>
-              {PROPERTY_TYPES.map((t) => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}
+              {/* What the household is looking for first, then the rest. */}
+              {[...lookingFor, ...PROPERTY_TYPES.filter((t) => !lookingFor.includes(t))].map((t) => <option key={t} value={t}>{typeLabel(t)}</option>)}
             </select>
           </label>
           <label>
@@ -339,8 +355,19 @@ export default function QuickAdd() {
         </div>
         <div className="grid2">
           <label>Land area (m² or ha)<input inputMode="decimal" placeholder="e.g. 652" value={land} onChange={(e) => setLand(e.target.value)} /></label>
-          <label>Building area (m²)<input inputMode="decimal" value={building} onChange={(e) => setBuilding(e.target.value)} /></label>
+          <label>{isStrata(type) ? "Inside area (m²)" : "Building area (m²)"}<input inputMode="decimal" value={building} onChange={(e) => setBuilding(e.target.value)} /></label>
         </div>
+        {isStrata(type) && (
+          <div className="grid3">
+            <label>Floor level<input inputMode="numeric" placeholder="0 = ground" value={floor} onChange={(e) => setFloor(e.target.value.replace(/[^\d-]/g, ""))} /></label>
+            <label>Lift
+              <select value={lift} onChange={(e) => setLift(e.target.value as "" | "yes" | "no")}>
+                <option value="">Not known</option><option value="yes">Yes</option><option value="no">No</option>
+              </select>
+            </label>
+            <label>Owners corp $/yr<input inputMode="numeric" value={ocFee} onChange={(e) => setOcFee(e.target.value)} /></label>
+          </div>
+        )}
         {(Number.isNaN(area(land)) || Number.isNaN(area(building))) && <p className="error small">Enter an area like 652, 652 m² or 0.25 ha.</p>}
         {/^\d+(\.\d+)?$/.test(land.trim()) && Number(land) > 0 && Number(land) < 50 && (
           <p className="small tone-warn">{land.trim()} m² is tiny. For acres or hectares, type “{land.trim()} acres” or “{land.trim()} ha”.</p>

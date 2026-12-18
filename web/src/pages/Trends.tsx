@@ -12,7 +12,7 @@ type Overview = { rows: OverviewRow[]; places: OverviewPlace[] };
 type Comp = { id: string; address: string; suburb: string | null; sold_price_aud: number; sold_on: string | null; beds: number | null; land_m2: number | null };
 
 type Rec = {
-  id: string; label: string; suburb: string; type: string | null; beds: number | null; land: number | null;
+  id: string; label: string; suburb: string; type: string | null; beds: number | null; land: number | null; inside: number | null;
   guideLow: number | null; guideHigh: number | null; guideMid: number | null; sold: number | null;
   when: string | null;            // month bucket date: sale date, else listing/added date
   soldOn: string | null; days: number | null; method: string | null; outcome: string | null; source: "tracked" | "comparable";
@@ -34,7 +34,7 @@ function toRecords(rows: OverviewRow[], comps: Comp[]): Rec[] {
     const lo = r.guide_low as number | null, hi = r.guide_high as number | null;
     return {
       id: r.id, label: `${r.address}, ${r.suburb}`, suburb: String(r.suburb), type: r.property_type as string, beds: r.beds as number | null,
-      land: r.land_m2 as number | null, guideLow: lo, guideHigh: hi, guideMid: lo != null ? (lo + (hi ?? lo)) / 2 : null,
+      land: r.land_m2 as number | null, inside: r.building_m2 as number | null, guideLow: lo, guideHigh: hi, guideMid: lo != null ? (lo + (hi ?? lo)) / 2 : null,
       sold: (r.sold_price_aud as number | null) ?? null, soldOn: (r.outcome_on as string | null) ?? null,
       when: ((r.outcome_on ?? r.listed_on ?? r.created_at) as string | null) ?? null,
       days: r.outcome && r.days_on_market != null ? (r.days_on_market as number) : null,
@@ -42,7 +42,7 @@ function toRecords(rows: OverviewRow[], comps: Comp[]): Rec[] {
     };
   });
   for (const c of comps) {
-    out.push({ id: c.id, label: c.address, suburb: c.suburb ?? "Unknown", type: null, beds: c.beds, land: c.land_m2, guideLow: null,
+    out.push({ id: c.id, label: c.address, suburb: c.suburb ?? "Unknown", type: null, beds: c.beds, land: c.land_m2, inside: null, guideLow: null,
                guideHigh: null, guideMid: null, sold: c.sold_price_aud, soldOn: c.sold_on, when: c.sold_on, days: null,
                method: null, outcome: "sold", source: "comparable" });
   }
@@ -87,6 +87,8 @@ export default function Trends() {
     { label: "Median days to sell", value: String(median(nums(recs.map((r) => r.days))) ?? "—"), sub: "tracked houses" },
     { label: "Median land", value: median(nums(recs.map((r) => r.land))) != null ? `${Math.round(median(nums(recs.map((r) => r.land)))!)} m²` : "—", sub: "" },
     { label: "Median sold per m² land", value: dollars(median(nums(sold.filter((r) => r.land).map((r) => r.sold! / r.land!)))), sub: "" },
+    // Units and apartments are priced by the space inside, not the land.
+    { label: "Median sold per m² inside", value: dollars(median(nums(sold.filter((r) => r.inside).map((r) => r.sold! / r.inside!)))), sub: "" },
   ];
 
   // Monthly medians: guides by the month listed/added, sales by the month sold.
@@ -156,7 +158,7 @@ export default function Trends() {
       <div className="card"><h2>By suburb</h2>
         <div className="compare-wrap">
           <table className="compare">
-            <thead><tr><th>Suburb</th><th>Houses</th><th>Median guide</th><th>Median sold</th><th>Median land</th><th>Sold per m²</th></tr></thead>
+            <thead><tr><th>Suburb</th><th>Properties</th><th>Median guide</th><th>Median sold</th><th>Median land</th><th>Sold per m²</th></tr></thead>
             <tbody>
               {bySuburb.map((b) => (
                 <tr key={b.suburb}><th className={suburbClass(slots, b.suburb)}>{suburbClass(slots, b.suburb) && <span className="suburb-swatch" />}{b.suburb}</th><td>{b.n}</td><td>{money(b.guide)}</td><td>{money(b.sold)}</td>

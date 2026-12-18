@@ -385,12 +385,12 @@ export default function MapPage() {
     return fc ? prepare(fc, x.suburb, blockPrefs) : [];
   }), [geoStamp, splitRule, shownSuburbs.map((x) => x.suburb).join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   const areas = useQuery({
-    queryKey: ["block-areas", blockPrefs && [blockPrefs.min_m2, blockPrefs.max_m2, blockPrefs.max_incline, blockPrefs.directions, blockPrefs.include_units], hexSize,
+    queryKey: ["block-areas", blockPrefs && [blockPrefs.min_m2, blockPrefs.max_m2, blockPrefs.max_incline, blockPrefs.directions, blockPrefs.lot_type], hexSize,
                (blockSuburbs.data ?? []).map((x) => x.analysed_at).join(",")],
     enabled: blockView === "areas" && !!blockPrefs, staleTime: 300_000, placeholderData: (prev) => prev,
     queryFn: () => api<{ hexes: GeoJSON.FeatureCollection; streets: Street[] }>("/api/blocks/areas", { method: "POST", body: {
       min_m2: blockPrefs!.min_m2, max_m2: blockPrefs!.max_m2, max_incline: blockPrefs!.max_incline, directions: blockPrefs!.directions,
-      include_units: blockPrefs!.include_units, size: hexSize } }),
+      lot_type: blockPrefs!.lot_type ?? "any", size: hexSize } }),
   });
   useEffect(() => {
     const map = mapRef.current;

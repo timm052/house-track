@@ -2,7 +2,7 @@ import Notifications from "../Notifications";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { api, ApiError, type Person } from "../api";
+import { api, ApiError, PROPERTY_TYPES, typeLabel, type Person, type PropertyType, type Settings as HouseholdSettings } from "../api";
 import { usePeople, usePersons } from "../people";
 import { money, parseMoney } from "../format";
 import { CriteriaSettings } from "./Decide";
@@ -77,12 +77,45 @@ export default function Settings() {
         {(add.error || patch.error || remove.error) && <p className="error">{((add.error || patch.error || remove.error) as Error).message}</p>}
       </div>
 
+      <LookingForSettings />
       <MoneySettings />
       <LayerSettings />
       <BlockSettings />
       <WalkBenchmarkSettings />
       <CriteriaSettings />
       <TagSettings />
+    </div>
+  );
+}
+
+/** What the household is looking at: houses, units, apartments, or a mix. New houses start as the first one picked,
+ *  and the Add form lists them first; units, apartments and townhouses get fields for the floor, lift and owners
+ *  corporation. Nothing picked: any type, as a house by default. */
+function LookingForSettings() {
+  const queryClient = useQueryClient();
+  const settings = useQuery({ queryKey: ["settings"], queryFn: () => api<HouseholdSettings>("/api/settings"), ...LIVE });
+  const save = useMutation({
+    mutationFn: (v: PropertyType[]) => api("/api/settings/property_types", { method: "PUT", body: { value: v } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["settings"] }),
+  });
+  const chosen = settings.data?.property_types ?? [];
+  const toggle = (t: PropertyType) => save.mutate(chosen.includes(t) ? chosen.filter((x) => x !== t) : [...chosen, t]);
+  return (
+    <div className="card stack" id="looking-for">
+      <h2>What we're looking for</h2>
+      <p className="small muted" style={{ margin: 0 }}>The kinds of property you're tracking. New houses start as the first one you pick,
+        and units, apartments and townhouses get fields for the floor, lift, balcony and owners corporation.
+        Pick none for any kind.</p>
+      <Live queries={[settings]}>
+        <div className="chips">
+          {PROPERTY_TYPES.map((t) => {
+            const at = chosen.indexOf(t);
+            return <button key={t} className={`chip ${at >= 0 ? "on" : ""}`} aria-pressed={at >= 0} disabled={save.isPending}
+              onClick={() => toggle(t)}>{typeLabel(t)}{at === 0 && chosen.length > 1 ? <span className="muted"> · first</span> : null}</button>;
+          })}
+        </div>
+      </Live>
+      {save.error && <p className="error">{(save.error as Error).message}</p>}
     </div>
   );
 }

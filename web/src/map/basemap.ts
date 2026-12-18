@@ -39,7 +39,7 @@ async function exists(url: string): Promise<boolean> {
 export type Basemap = { style: StyleSpecification | string; hasTiles: boolean; streamed: boolean };
 const STREAMED = { light: "https://tiles.openfreemap.org/styles/positron", dark: "https://tiles.openfreemap.org/styles/dark" };
 
-/** A local PMTiles extract when `setup tiles` has installed one (works offline, PLAN.md decision 5);
+/** A local PMTiles extract when `setup tiles` has installed one (works offline, docs/DESIGN.md decision 5);
  *  otherwise the free OpenFreeMap vector tiles for anywhere in Australia, streamed (needs internet;
  *  offline, pins and areas still draw on a blank background). */
 export async function basemapStyle(dark: boolean): Promise<Basemap> {

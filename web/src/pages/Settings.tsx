@@ -240,7 +240,7 @@ function LayerSettings() {
 // Bump when the code changes, so people know to drag the buttons again.
 const BOOKMARKLETS_UPDATED = "1 Oct 2026 (v4)";
 
-/** + House Track: listing capture for pages the server can't fetch (PLAN.md D12). Runs in your own browser on the
+/** + House Track: listing capture for pages the server can't fetch (docs/DESIGN.md D12). Runs in your own browser on the
  *  listing page, opens House Track's Add page and hands it the page's own data (Domain's __NEXT_DATA__,
  *  realestate.com.au's page data, any other page-state object, the head's Open Graph tags, structured-data blocks and
  *  the visible text). Works on property.com.au pages too, as far as they give up their data. */

@@ -1,4 +1,4 @@
-// The Overview column catalogue (PLAN.md §5, D15): every column, how it's typed in, shown, sorted and
+// The Overview column catalogue (docs/DESIGN.md §5, D15): every column, how it's typed in, shown, sorted and
 // filtered. Shared by the desktop grid and the phone Houses tab.
 import type { Person } from "../api";
 import { LABEL, money, parseMoney } from "../format";

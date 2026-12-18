@@ -1,10 +1,12 @@
-# House Track: plan for review
+# House Track: design
 
 A self-hosted web app for a household tracking houses to buy: map, per-person opinions, campaign history, stations and places. Built first for one Melbourne household on Unraid, and designed so other households can run their own copy.
 
+This is the design reference: the decisions behind the app, the domain model, and why each piece of the stack was chosen. Code comments refer to it by decision number (D1–D20, A1–A9) and section. For installing and running the app, see the [README](../README.md).
+
 ## 1. Decisions and assumptions
 
-### Decisions (settled 2026-09-22)
+### Decisions
 
 | # | Topic | Decision | Effect on the design |
 |---|---|---|---|
@@ -15,19 +17,19 @@ A self-hosted web app for a household tracking houses to buy: map, per-person op
 | D5 | Remote access | **Tailscale only**, at home and away. | A Tailscale sidecar container provides HTTPS on `house.<tailnet>.ts.net`. No domain, no DNS challenge, no LAN port. Anyone deploying the app needs Tailscale. |
 | D6 | Offline scope | **Small.** Recently viewed properties stay readable offline, and opinions and notes queue until the connection returns. | Photos and bid logs need a connection. Phone-generated UUIDs stay in the model. |
 | D7 | Outside services | **Free services only.** | Self-hosted routing, public Nominatim as the geocoding fallback, a free aerial layer. No paid APIs. |
-| D8 | Distribution | **Each household runs its own copy.** MIT licence, images on GitHub's container registry, repo private until milestone 2. | Single household per install, no accounts. Paths, hostname, region and time zone all come from `.env`. |
+| D8 | Distribution | **Each household runs its own copy.** MIT licence, images on GitHub's container registry. The repo is public. | Single household per install, no accounts. Paths, hostname, region and time zone all come from `.env`. |
 | D9 | Region | **Victoria first**, with state-specific parts in a replaceable **region pack**. | The database stores generic values (`price_statement`, `vendor_statement`, `strata_certificate`). The pack supplies local labels ("Statement of Information", "Section 32"), validation (plan-number formats) and data importers. |
 | D10 | Stations and places | **Stations** are picked only from a list of OpenStreetMap stations imported for the region, and show walking distance and time. **Destinations** (work, family, childcare) show walking and driving distance and time. Places are shared, with an optional person label. | New tables `station`, `place`, `travel_estimate`. Each property shows its nearest station plus any others within a household walking limit (default 20 minutes). |
 | D11 | Routing | **Self-hosted Valhalla** built from the region's OpenStreetMap extract. Driving times are labelled "no traffic". | Results are stored in `travel_estimate` and refreshed by a background job. This is the one stored exception to "derive on read". |
 | D12 | Listing import | A **bookmarklet or iOS share-sheet action**, plus a best-effort server fetch when a URL is pasted. Both only pre-fill the form. | ⚠ Both depend on scraping and are fragile. The manual form is always the main path. |
 | D13 | Verdicts and status | No blind verdicts. **Pipeline status is one shared value per property.** | UI only. |
 | D14 | Data entry and backups | No spreadsheet import; quick-add is the entry path. **Nightly offsite backup copy over Tailscale.** | An `offsite` ops service using rclone. |
-| D15 | Desktop overview (settled 2026-09-22) | An **Overview** tab: an Excel-like grid with **one row per house** (its live or latest campaign), per-column filters, multi-column sort, range copy/paste, fill down, single-step undo, CSV export. Cells **save when you leave them**. Built on **RevoGrid** (MIT), subject to a half-day spike; the fallback is react-data-grid. Hidden from the phone navigation. | Read model: one flattened `/api/overview` row per house. No new property columns. |
+| D15 | Desktop overview | An **Overview** tab: an Excel-like grid with **one row per house** (its live or latest campaign), per-column filters, multi-column sort, range copy/paste, fill down, single-step undo, CSV export. Cells **save when you leave them**. Built on **RevoGrid** (MIT). Hidden from the phone navigation. | Read model: one flattened `/api/overview` row per house. No new property columns. |
 | D16 | Editing in the grid | The address is **read-only** in the grid. History fields (status, verdicts, price guides, joint figures) **append** an entry. Anyone can edit anyone's verdict cells; `created_by` records who typed it. Guide edits default to source "advertised". Derived columns are read-only. A blank last row adds a house, with the normal duplicate check. Undo writes the previous value back (history fields append it). | None beyond D17. |
-| D17 | Conflicts | **Per-field compare-and-set on every write API.** A write may carry the value it saw ("expected"): the plain value for ordinary fields, the latest entry's ID for history fields. The server checks it inside the transaction and returns 409 with the current value, who changed it and when. The UI offers **Keep mine / Keep theirs**, plus **Keep both** for history fields. Writes without "expected" stay last-write-wins. | No schema change: `updated_by`/`updated_at` and the append-only tables already hold what the 409 reports. The milestone-3 offline queue uses this. |
+| D17 | Conflicts | **Per-field compare-and-set on every write API.** A write may carry the value it saw ("expected"): the plain value for ordinary fields, the latest entry's ID for history fields. The server checks it inside the transaction and returns 409 with the current value, who changed it and when. The UI offers **Keep mine / Keep theirs**, plus **Keep both** for history fields. Writes without "expected" stay last-write-wins. | No schema change: `updated_by`/`updated_at` and the append-only tables already hold what the 409 reports. The offline queue uses this. |
 | D18 | Saved views | **Shared** named views (filters, sort, visible columns) stored in the database, used by both Overview and the phone Houses tab. The default view hides rejected, lost, withdrawn and bought, and can be edited. Column widths and order are remembered per device. | New `grid_view` table. |
 | D19 | Favourite places | Up to **five shared favourite places**. They get default drive-time columns in Overview and appear on phone cards. | New `place.is_favourite`; the five-favourite limit is enforced by a trigger. |
-| D20 | Statewide data, streamed (settled 2026-09-22) | The region covers **all of Victoria**. Only G-NAF is downloaded (≈4.4 M addresses; offline geocoding). The basemap streams from **OpenFreeMap**, planning overlays display as **Vicmap WMS** images, and each pinned house's planning hits are **looked up once over WFS and saved** (redone if the pin moves). Stations come from **Overpass**; routing uses the public **FOSSGIS Valhalla** (1 request/second). School zones stay local (one small zip). A local basemap extract and local Valhalla remain optional (`setup tiles osm`, profile `local-routing`); a local extract is only used when it covers the whole region, or when offline. | Migration `0005` (`overlay_check`, `overlay_lookup`). Trade-off: the map background, overlay images and new travel times need internet; saved results don't. |
+| D20 | Statewide data, streamed | The region covers **all of Victoria**. Only G-NAF is downloaded (≈4.4 M addresses; offline geocoding). The basemap streams from **OpenFreeMap**, planning overlays display as **Vicmap WMS** images, and each pinned house's planning hits are **looked up once over WFS and saved** (redone if the pin moves). Stations come from **Overpass**; routing uses the public **FOSSGIS Valhalla** (1 request/second). School zones stay local (one small zip). A local basemap extract and local Valhalla remain optional (`setup tiles osm`, profile `local-routing`); a local extract is only used when it covers the whole region, or when offline. | Migration `0005` (`overlay_check`, `overlay_lookup`). Trade-off: the map background, overlay images and new travel times need internet; saved results don't. |
 
 ### Assumptions (⚠ = expensive to reverse later)
 
@@ -653,7 +655,7 @@ CREATE VIEW travel_estimate_stale AS
 | `attachment` | Files are stored by content hash at `blobs/ab/cd/<sha256>`, or the row is an external `url`, never both. Vendor documents require a campaign. |
 | `audit_log` | Full-row JSON snapshots, one place for "who changed this". |
 
-### Additions for milestone 2.5 (migration `0002`)
+### Favourite places and saved views (migration `0002`)
 
 ```sql
 ALTER TABLE place ADD COLUMN is_favourite boolean NOT NULL DEFAULT false;
@@ -710,13 +712,13 @@ Everything else derived (status, current opinion and price, flags, station acces
 | 10 | Offline | Online only; small outbox; full local-first sync | **Read cache plus an outbox for opinions and notes** (D6). Tailscale covers everything except dead spots. | Dead spots turn out to matter more, e.g. offline photos at auctions. |
 | 11 | Access and TLS | Own domain with a DNS challenge; local CA; plain HTTP; Tailscale | **Tailscale sidecar with `tailscale serve`** (D5). Free HTTPS on `*.ts.net`, reachable from anywhere, nothing exposed publicly. | Another household asks for non-Tailscale access; then add an optional Caddy profile. |
 | 12 | File storage | `bytea`; MinIO; filesystem | **Content-addressed files on disk.** Small dumps, and backups are copies that skip existing files. | Nothing plausible. |
-| 13 | Migrations | Alembic; dbmate; sqitch; a small in-house runner | **Plain SQL, forward-only, applied by a ~40-line runner (`api/app/migrate.py`) at API start.** Changed from dbmate during milestone 1: the runner also writes the pre-migration dump, needs no extra binary in the image, and the tests use the same code path. | An ORM is adopted. |
+| 13 | Migrations | Alembic; dbmate; sqitch; a small in-house runner | **Plain SQL, forward-only, applied by a ~40-line runner (`api/app/migrate.py`) at API start.** The runner also writes the pre-migration dump, needs no extra binary in the image, and the tests use the same code path. | An ORM is adopted. |
 | 14 | Routing | Google Routes; OpenRouteService cloud; self-hosted Valhalla; OSRM | **Self-hosted Valhalla** (D11). Walking and driving in one engine, free, no key, no rate limit, works offline, built from a clipped extract (about 1–2 GB RAM). OSRM needs one process per mode. Public transport routing isn't needed (D10). | Public transport journey times become wanted; then OpenTripPlanner with GTFS. |
 | 15 | Region data | Victoria hard-coded; region pack; fully pluggable | **Region pack** (D9): labels, validators, overlay importers, duty rules and data sources per state. Only `vic` is built. | A second state's needs don't fit the pack interface. |
 | 16 | Distribution | One copy per household; multi-household hosting | **One copy per household** (D8), MIT, images on GitHub's container registry, `.env`-driven, no host-specific paths in the compose file. | Nothing plausible. Multi-household hosting would need accounts, which contradicts the design. |
 | 17 | Listing import | Manual; server fetch; bookmarklet; developer API | **Manual form first; bookmarklet/share sheet and server fetch pre-fill it** (D12). ⚠ Fragile: portal markup changes and bot blocking (REA especially) will break both, and scraping breaches portal terms. | By design, this is the fragile path. |
 
-**Portals, as found on 1 Oct 2026** (D12 stands: nothing here is load-bearing, and nothing works around a portal's protection):
+**Listing portals, as found in October 2026** (D12 stands: nothing here is load-bearing, and nothing works around a portal's protection):
 - **realestate.com.au** and **property.com.au** are both REA Group, and both sit behind Kasada bot protection (property.com.au's
   page is a blank challenge shell in an embedded browser: a `KPSDK` script and no content). So neither can be read by the
   server, and the claim that property.com.au has no protection is wrong. Both are read only through the bookmarklet, in the
@@ -744,209 +746,13 @@ Everything else derived (status, current opinion and price, flags, station acces
 | `${DATA_DIR}/rclone` | Offsite target config |
 | `${BACKUP_DIR}/{db,blobs}` | Timestamped dumps; blob mirror |
 
-`.env.example`:
-
-```bash
-DATA_DIR=/srv/housetrack
-BACKUP_DIR=/srv/backups/housetrack
-DB_PASSWORD=change-me
-TZ=Australia/Melbourne
-REGION=vic
-BBOX=144.40,-38.50,145.60,-37.40      # search area: minLon,minLat,maxLon,maxLat
-TS_AUTHKEY=tskey-auth-xxxxx
-TS_HOSTNAME=house
-OFFSITE_TARGET=laptop:backups/housetrack   # an rclone remote reachable over the tailnet
-```
-
-`compose.yaml`:
-
-```yaml
-name: housetrack
-
-x-pg-env: &pg-env
-  PGHOST: db
-  PGUSER: house
-  PGPASSWORD: ${DB_PASSWORD:?set in .env}
-  PGDATABASE: house
-
-services:
-  db:
-    image: postgis/postgis:18-3.6
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: house
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?set in .env}
-      POSTGRES_DB: house
-      TZ: ${TZ}
-    volumes:
-      - ${DATA_DIR}/pgdata:/var/lib/postgresql   # PG18 image layout
-    shm_size: 256m
-    healthcheck:
-      test: ["CMD", "pg_isready", "-U", "house", "-d", "house"]
-      interval: 10s
-      retries: 10
-
-  api:
-    image: ghcr.io/OWNER/housetrack-api:${VERSION:-latest}
-    build: ./api                    # FastAPI + dbmate + pg client tools
-    restart: unless-stopped
-    depends_on:
-      db: { condition: service_healthy }
-    environment:
-      <<: *pg-env
-      DATABASE_URL: postgres://house:${DB_PASSWORD}@db:5432/house?sslmode=disable
-      GNAF_DATABASE: gnaf
-      VALHALLA_URL: http://valhalla:8002
-      REGION: ${REGION:?set in .env}
-      BLOB_DIR: /data/blobs
-      BACKUP_DIR: /backups/db
-      TZ: ${TZ}
-    volumes:
-      - ${DATA_DIR}/blobs:/data/blobs
-      - ${BACKUP_DIR}:/backups
-
-  valhalla:
-    image: ghcr.io/valhalla/valhalla-scripted:latest   # pin a release tag
-    restart: unless-stopped
-    environment:
-      use_tiles_ignore_pbf: "True"   # build tiles once from region.osm.pbf, then reuse them
-      build_elevation: "False"
-      serve_tiles: "True"
-    volumes:
-      - ${DATA_DIR}/valhalla:/custom_files
-
-  web:
-    image: ghcr.io/OWNER/housetrack-web:${VERSION:-latest}
-    build: ./web                    # multi-stage: vite build → Caddy on plain :80, proxies /api
-    restart: unless-stopped
-    network_mode: service:tailscale
-    depends_on: [api, tailscale]
-    volumes:
-      - ${DATA_DIR}/tiles:/srv/tiles:ro
-
-  tailscale:
-    image: tailscale/tailscale:stable
-    hostname: ${TS_HOSTNAME:-house}
-    restart: unless-stopped
-    environment:
-      TS_AUTHKEY: ${TS_AUTHKEY:?set in .env}
-      TS_STATE_DIR: /var/lib/tailscale
-      TS_SERVE_CONFIG: /config/serve.json
-    volumes:
-      - ${DATA_DIR}/tailscale:/var/lib/tailscale
-      - ./deploy/serve.json:/config/serve.json:ro
-    devices: ["/dev/net/tun:/dev/net/tun"]
-    cap_add: [net_admin]
-
-  setup:
-    build: ./setup                  # Python + GDAL + osmium + pmtiles CLI + psql
-    profiles: [setup]
-    depends_on:
-      db: { condition: service_healthy }
-    environment:
-      <<: *pg-env
-      REGION: ${REGION:?set in .env}
-      BBOX: ${BBOX:?set in .env}
-    volumes:
-      - ${DATA_DIR}/downloads:/downloads
-      - ${DATA_DIR}/tiles:/out/tiles
-      - ${DATA_DIR}/valhalla:/out/valhalla
-
-  backup:
-    image: postgis/postgis:18-3.6
-    profiles: [ops]
-    depends_on:
-      db: { condition: service_healthy }
-    environment: *pg-env
-    volumes:
-      - ${DATA_DIR}/blobs:/blobs:ro
-      - ${BACKUP_DIR}:/backups
-    entrypoint: ["/bin/sh", "-euc"]
-    command:
-      - |
-        mkdir -p /backups/db /backups/blobs
-        f=/backups/db/house-$$(date +%Y%m%dT%H%M%S).dump
-        pg_dump -Fc -f "$$f"
-        cp -au /blobs/. /backups/blobs/
-        find /backups/db -name 'house-*.dump' -mtime +60 -delete
-        echo "wrote $$f"
-
-  offsite:
-    image: rclone/rclone:latest
-    profiles: [ops]
-    network_mode: service:tailscale   # reaches the offsite machine over the tailnet
-    volumes:
-      - ${BACKUP_DIR}:/backups:ro
-      - ${DATA_DIR}/rclone:/config/rclone
-    command: ["copy", "/backups", "${OFFSITE_TARGET:?set in .env}"]
-
-  restore:
-    image: postgis/postgis:18-3.6
-    profiles: [ops]
-    environment: *pg-env
-    volumes:
-      - ${DATA_DIR}/blobs:/blobs
-      - ${BACKUP_DIR}:/backups:ro
-    entrypoint:
-      - /bin/sh
-      - -euc
-      - |
-        f="/backups/db/$${1:?usage: restore <dump filename>}"
-        dropdb --if-exists --force house
-        createdb house
-        pg_restore --no-owner -d house "$$f"
-        cp -au /backups/blobs/. /blobs/
-      - restore
-```
-
-`deploy/serve.json` (Tailscale substitutes the certificate domain):
-
-```json
-{
-  "TCP": { "443": { "HTTPS": true } },
-  "Web": { "${TS_CERT_DOMAIN}:443": { "Handlers": { "/": { "Proxy": "http://127.0.0.1:80" } } } }
-}
-```
-
-The tailnet needs MagicDNS and HTTPS certificates turned on in the Tailscale admin console. The app is then at `https://house.<tailnet>.ts.net` from any device on the tailnet, at home or away. It's deliberately not reachable on the plain LAN (D5).
-
-**Setup and data refresh.** The first time, and about quarterly after that:
-
-```bash
-docker compose --profile setup run --rm setup
-```
-
-The region pack's setup:
-1. Loads G-NAF for the state into the `gnaf` database.
-2. Downloads the OSM extract and clips it to `BBOX` with osmium.
-3. Writes `region.osm.pbf` for Valhalla.
-4. Extracts `railway=station` nodes into `station`.
-5. Extracts the basemap with `pmtiles extract --bbox`.
-6. Imports overlays (Vicmap Planning, school zones, bushfire-prone areas) into `overlay_*`.
-
-After a refresh, restart `valhalla` with `force_rebuild=True` once so it rebuilds its routing tiles. The first run in the app asks for household member names and colours.
-
-**Backup** (schedule nightly; on Unraid with the User Scripts plugin):
-
-```bash
-docker compose --profile ops run --rm backup && docker compose --profile ops run --rm offsite
-```
-
-**Restore:**
-
-```bash
-docker compose stop api && docker compose --profile ops run --rm restore house-20260922T020000.dump && docker compose start api
-```
-
-The `gnaf` database, tiles and routing data are left out of backups because setup rebuilds them. Do a real restore drill at the end of milestone 1.
+The full stack is in `compose.yaml`, and every setting is described in `.env.example`. Installing, region data setup, backups and restores are in the README.
 
 **Migrations.** Plain SQL files in `api/migrations`, forward-only, applied in filename order by `python -m app.migrate` before the API starts. If migrations are pending on a database that already has data, it first writes a `pre-migrate-<version>.dump`. DDL is transactional, so a failed migration leaves the database unchanged and the API refuses to start. Rollback means restoring the pre-migration dump. With one instance there's no need for expand/contract migrations: ship the migration and the code together. Before a risky migration, restore last night's dump into a scratch database and run it there first.
 
-**Unraid notes (this household).** Unraid 7.3.2. Set `DATA_DIR` to a cache-pool path (e.g. `/mnt/cache/appdata/housetrack`), not `/mnt/user`, which is slow for PostgreSQL. Set `BACKUP_DIR` to an array share. Use the stack's Tailscale sidecar rather than Unraid's built-in Tailscale integration, so the compose file stays the same on every host. Run it with the Compose Manager plugin, and schedule the nightly backup with User Scripts.
+## 5. Features
 
-## 5. Feature plan
-
-"In schema now" means it's in the DDL above. "Additive" means new tables or nullable columns later, which are cheap. Identity and cardinality, the expensive things to change, are settled.
+What the app does, grouped by priority, with what each feature needs from the data model. "In schema now" means it's in the DDL above; "additive" means it was added later as new tables or nullable columns.
 
 **Must**
 
@@ -994,21 +800,6 @@ The `gnaf` database, tiles and routing data are left out of backups because setu
 | Saturday planner: orders the day's open inspections by time window and driving time from Valhalla, and flags clashes. | None |
 | Listing pre-fill via bookmarklet/share sheet and pasted URL (⚠ fragile). | Additive `campaign_link.raw_payload jsonb` |
 
-**Could**
-
-| Feature | Data-model impact |
-|---|---|
-| Link watcher: re-checks saved listing URLs for price and status changes (⚠ scraping; against portal terms). | `last_checked_at` already present |
-| Peak-hour driving multiplier on "no traffic" times. | `household_setting` key |
-| Public transport journey times (OpenTripPlanner + GTFS). | `travel_estimate.mode` gains a value |
-| Walking-time rings around designated stations (Valhalla isochrones) as a map layer. | None |
-| Noise and proximity layers: airport noise contours, freeway/rail buffers, transmission lines. | Polygons fit `overlay_feature`; point layers additive |
-| ✅ Lot boundaries from the state's parcel data: real shape, land-size check, rear orientation. Done as **Blocks** (0.4.13): every block in chosen suburbs with size, frontage, shape, slope and fall, back orientation and subdivision potential; the map's Blocks mode, Settings → Blocks, a house's Block card. | Separate `block` tables (migration `0021`), matched to houses by location rather than a `property.parcel` column |
-| Off-the-plan contract tracking: deposit, sunset date, stage, construction progress. | Additive columns on `campaign` |
-| Positive "focus" areas and a map of where your yes verdicts cluster. | Widen the `area.kind` CHECK |
-| Push reminders ("auction in 2 hours"). | Additive subscription table |
-| A second region pack (another state). | None in schema; pack only |
-
 **What still works with a poor connection** (with Tailscale, "away" is the same as "home" whenever there's signal):
 
 | Situation | Still works | Stops working | Mitigation |
@@ -1016,32 +807,3 @@ The `gnaf` database, tiles and routing data are left out of backups because setu
 | Home, internet down | Devices already connected over Tailscale keep reaching the server on the LAN: map, G-NAF geocoding, overlays, Valhalla routing, calendar. | New Tailscale logins, pasted-URL fetches, the Nominatim fallback, the aerial layer. | Everything core is local by design. |
 | Away with mobile data | Everything. | Nothing. | — |
 | Dead spot or auction room | Recently viewed properties; opinions and notes queue; GPS nearest-property. | Photo upload, new properties, search, your partner's latest updates. | The queue sends when the app is next opened with signal (iOS has no background sync). Photos wait in the camera roll. |
-
-## 6. Build sequence
-
-1. ✅ **Replace the notes and tabs** (done 2026-09-22). Compose stack with the Tailscale sidecar, schema v1 in full, first-run household setup, quick-add, property and campaign screens, price guides, opinions, status, nightly backup plus offsite copy, one restore drill. *Usable:* every candidate lives in the app.
-2. ✅ **Map, stations and places** (done 2026-09-22; repo publishing waits on the owner's GitHub account). Setup job (G-NAF, basemap, OSM clip, station list, Valhalla), geocoding with pin override, map view, per-person areas and flags, station designation, destinations, travel estimates. Then make the repo public and publish the first images. *Usable:* shortlisting from the map, with walking times to stations.
-2.5. ✅ **Overview and conflict checks** (done 2026-09-22). Built as specified, with three small deviations:
-   - Filtering and sorting run in the app, not in RevoGrid's plugins, so saved views, CSV export and the phone tab share one implementation. Each header still has its own filter button.
-   - The "blank last row" is an add bar pinned under the grid.
-   - "Keep both" is folded into "Keep mine", since for history fields both entries stay in the history either way.
-   - **Spike (half a day):** RevoGrid with React 19, a custom verdict editor, range paste and fill down. If it fails, switch to react-data-grid with hand-built range paste.
-   - **API:** migration 0002 (`place.is_favourite`, `grid_view`); a flattened `/api/overview` read model covering the full column catalogue; per-field "expected" values and 409 conflict responses on every write endpoint; saved-view CRUD; favourite places (max five).
-   - **Overview tab:** the grid, the column catalogue with a column picker, Australian date and price entry, append-on-edit for history fields, the add-a-house row, conflict cells and a side panel for paste conflicts, single-step undo, saved views, CSV export, and a refresh on focus and every 30 seconds.
-   - **Houses tab (phone):** filter chips, sort picker, the saved-views picker and the richer cards.
-
-   *Usable:* managing every house from a desk in one grid, with both of you editing safely at the same time.
-3. ✅ **Driveway** (done 2026-09-22). The offline outbox was tested by stopping and restarting the API. Service-worker installation couldn't be verified in the development browser pane, which blocks service workers; check it on a phone over Tailscale. Installable phone app, read cache, opinion/note outbox, GPS nearest-property, inspections, photos, ICS feed. *Usable:* an inspection Saturday end to end.
-4. ✅ **Money and auction** (done 2026-09-22; Victorian duty rates as of July 2023 in `api/app/money.py`, excluding the off-the-plan and foreign-purchaser rules). Price-guide history, joint estimates and limits, comparables, documents and the due-diligence checklist, cost calculator, auction tracker. *Usable:* your first auction.
-5. ✅ **Context layers** (done 2026-09-22; tested against the live DataVic school zones and the Vicmap Planning WFS for a small area). School zones and planning overlays through the Victorian region pack. *Usable:* overlays inform the shortlist.
-6. ✅ **Decision support** (done 2026-09-22; listing import tested on sample pages, not against the live portals). Scoring, side-by-side comparison, disagreement queue, listing pre-fill. *Usable:* choosing between finalists.
-
----
-
-7. ✅ **Statewide data and analysis** (done 2026-09-22). All of Victoria, streamed per D20. Land and building area on quick add, cards and Overview. Overview dropdowns for fixed-choice fields, checked number, money and date entry, and a tags editor. Shared tags (`PUT /api/properties/{id}/tags`). Multi-select filters on the phone Houses tab, plus a filter on any column. A price and guide history on the house page, with first-guide, guide-change and last-change columns in Overview. A desktop **Trends** page with medians, sold-vs-guide, clearance, days on market, land and $/m², a monthly chart, a scatter, a histogram and a by-suburb table, filterable by suburb, type, beds, land and period.
-
-8. ✅ **Listing capture and weekly refresh** (done 2026-09-23). Domain blocks server fetches (403), so capture runs in your own browser. The **+ House Track** bookmarklet sends the page's data (Domain's `__NEXT_DATA__`, realestate.com.au's page data, JSON-LD, Open Graph tags and the visible text) to `api/app/listing_capture.py`. That fills in the whole quick-add form and offers the photos, agents, inspections, Statement of Information, map position and suggested tags. On a tracked listing it updates the house instead. The **⟳ Refresh from Domain** bookmarklet, run on any Domain page, loads each active house's listing 4 seconds apart (at most 40, least recently checked first) and applies new guides, dates, inspections and agents automatically; off-market listings are flagged, not changed. realestate.com.au is read generically and untested against live pages.
-
----
-
-**Signed off 2026-09-22** (decisions D1–D20). All milestones (1–8, including 2.5) are implemented; see README.md.

@@ -1,4 +1,4 @@
--- 0003 milestone 4: due-diligence checklist and auction bid log (PLAN.md §5 Should, additive).
+-- 0003 milestone 4: due-diligence checklist and auction bid log (docs/DESIGN.md §5 Should, additive).
 
 CREATE TABLE checklist_item (
   id          uuid PRIMARY KEY DEFAULT uuidv7(),

@@ -81,7 +81,7 @@ class ListingInspection(BaseModel):
 
 
 class ListingExtras(BaseModel):
-    """What the bookmarklet read from the listing, as ticked on the quick-add form (PLAN.md D12)."""
+    """What the bookmarklet read from the listing, as ticked on the quick-add form (docs/DESIGN.md D12)."""
     lat: float | None = Field(default=None, ge=-45, le=-9)
     lon: float | None = Field(default=None, ge=110, le=155)
     agents: list["AgentIn"] = Field(default_factory=list, max_length=6)

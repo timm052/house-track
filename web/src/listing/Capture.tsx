@@ -1,4 +1,4 @@
-// What the bookmarklet read from a listing page, and the choices about what to keep (PLAN.md D12).
+// What the bookmarklet read from a listing page, and the choices about what to keep (docs/DESIGN.md D12).
 // Used by Add: a review panel for a new house, and an update panel when the listing is already tracked.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";

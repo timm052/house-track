@@ -1,4 +1,4 @@
--- 0002 milestone 2.5: shared favourite places (D19) and saved grid views (D18). See PLAN.md.
+-- 0002 milestone 2.5: shared favourite places (D19) and saved grid views (D18). See docs/DESIGN.md.
 
 ALTER TABLE place ADD COLUMN is_favourite boolean NOT NULL DEFAULT false;
 

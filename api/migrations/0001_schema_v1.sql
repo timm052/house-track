@@ -1,4 +1,4 @@
--- 0001 schema v1: the domain model as signed off in PLAN.md (2026-09-22). PostgreSQL 18 + PostGIS 3.6.
+-- 0001 schema v1: the domain model as signed off in docs/DESIGN.md (2026-09-22). PostgreSQL 18 + PostGIS 3.6.
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 

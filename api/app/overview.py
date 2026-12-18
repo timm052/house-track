@@ -1,4 +1,4 @@
-"""The Overview grid (PLAN.md D15-D17): one flat row per house, and single-cell writes with
+"""The Overview grid (docs/DESIGN.md D15-D17): one flat row per house, and single-cell writes with
 per-field conflict checks.
 
 Each row carries `_v`, the version the client saw for every editable cell: the plain value for

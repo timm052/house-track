@@ -1,4 +1,4 @@
-"""Content-addressed file storage (PLAN.md decision 12): blobs/ab/cd/<sha256>, never modified, so
+"""Content-addressed file storage (docs/DESIGN.md decision 12): blobs/ab/cd/<sha256>, never modified, so
 backups are a copy that skips files already there. Image uploads also get a small WebP thumbnail
 under blobs/thumbs/<sha256>.webp."""
 

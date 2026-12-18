@@ -1,4 +1,4 @@
-"""Context overlays for the region pack (PLAN.md milestone 5, streaming decision 2026-09-22).
+"""Context overlays for the region pack (docs/DESIGN.md D9, D20).
 
 - School zones: small (a ~12 MB zip a year), so they're downloaded and kept locally in overlay_feature.
 - Planning overlays, zones and bushfire-prone areas: streamed from Victoria's open map service.

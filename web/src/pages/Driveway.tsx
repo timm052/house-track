@@ -1,4 +1,4 @@
-// Driveway mode (PLAN.md Must, milestone 3): stand outside, one hand, possibly no signal. GPS finds the
+// Driveway mode (docs/DESIGN.md §5, D6): stand outside, one hand, possibly no signal. GPS finds the
 // nearest house from the cached list; three big buttons record a verdict through the outbox.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";

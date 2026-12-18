@@ -1,4 +1,4 @@
-"""Best-effort reading of a listing page into quick-add fields (PLAN.md D12).
+"""Best-effort reading of a listing page into quick-add fields (docs/DESIGN.md D12).
 
 ⚠ Fragile by design: it reads whatever structured data the page happens to carry (JSON-LD, Open Graph
 tags) and falls back to patterns in the visible text. Portal markup changes will break parts of it;

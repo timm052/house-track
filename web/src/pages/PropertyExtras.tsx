@@ -26,7 +26,7 @@ export type Attachment = {
 };
 
 const KINDS = INSPECTION_KINDS;
-// Victorian labels for the generic document kinds (region pack, PLAN.md D9).
+// Victorian labels for the generic document kinds (region pack, docs/DESIGN.md D9).
 export const DOC_KINDS: Record<string, string> = {
   photo: "Photo", floorplan: "Floor plan", price_statement: "Statement of Information", vendor_statement: "Section 32",
   contract: "Contract", building_report: "Building report", pest_report: "Pest report", strata_report: "Strata report",

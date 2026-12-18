@@ -1,4 +1,4 @@
-"""Reading a Victorian Statement of Information (PLAN.md: price statements).
+"""Reading a Victorian Statement of Information (docs/DESIGN.md: price statements).
 
 The first page is Consumer Affairs Victoria's fixed form, so the parts we want are always worded the same way:
 the indicative selling price ("Range between $A & $B" or "Single price $A"), the suburb median ("Median price $M

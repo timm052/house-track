@@ -15,7 +15,7 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 10_000, retry: 1, gcTime: 7 * 24 * 3600_000 } },
 });
 
-// Offline read cache (PLAN.md D6): the houses list and every property you've opened are kept in
+// Offline read cache (docs/DESIGN.md D6): the houses list and every property you've opened are kept in
 // IndexedDB, so a dead spot or an auction room still shows them.
 const PERSISTED = new Set(["overview", "property", "persons", "views", "places", "inspections", "settings"]);
 const persister = createAsyncStoragePersister({
